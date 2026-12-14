@@ -1,6 +1,7 @@
 # PricePulse API (Node + Express)
 
-Replaces the FastAPI backend in `../backend`, against the **same** Supabase
+Replaced the old FastAPI backend (removed from the repo; its last version is in
+git history, e.g. commit `d8c2689`), against the **same** Supabase
 database. Stack: TypeScript, Express 5, Prisma 7 (`pg` adapter), zod,
 bcryptjs, jsonwebtoken, Vitest + Supertest.
 

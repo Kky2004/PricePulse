@@ -2,7 +2,7 @@
 
 PricePulse is a full-stack web application designed to monitor product prices, analyze historical pricing trends, and provide insights that help users make smarter purchasing decisions.
 
-The application combines a modern React frontend with a FastAPI backend and PostgreSQL database to deliver a seamless and data-driven price tracking experience.
+The application combines a modern React frontend with a Node.js (Express) API and a PostgreSQL database to deliver a seamless and data-driven price tracking experience.
 
 ## 🚀 Features
 
@@ -10,8 +10,8 @@ The application combines a modern React frontend with a FastAPI backend and Post
 - 📉 **Price History Tracking** – Monitor changes in product prices over time.
 - 🔍 **Product Price Analysis** – Analyze product pricing data to identify trends.
 - 📈 **Interactive Data Visualization** – Present pricing insights through interactive charts.
-- ⚡ **RESTful API** – Efficient backend API built using FastAPI.
-- 🗄️ **Database Integration** – Manage and store product data using PostgreSQL and SQLAlchemy.
+- ⚡ **RESTful API** – Backend API built with Express and TypeScript, with input validation and tests.
+- 🗄️ **Database Integration** – Product, price and history data in PostgreSQL, accessed through Prisma.
 - 💻 **Responsive UI** – Modern frontend built with React and TypeScript.
 - ☁️ **Cloud Deployment** – Application deployment using Render.
 
@@ -19,10 +19,11 @@ The application combines a modern React frontend with a FastAPI backend and Post
 
 | Category | Technologies |
 |---|---|
-| Frontend | React, TypeScript (TSX) |
-| Backend | Python, FastAPI |
+| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| Backend | Node.js, Express, TypeScript |
 | Database | PostgreSQL, Supabase |
-| ORM | SQLAlchemy |
+| ORM | Prisma |
+| Testing | Vitest, Supertest |
 | Data Visualization | Interactive Charts |
 | Deployment | Render |
 | API | REST API |
@@ -37,11 +38,11 @@ The application combines a modern React frontend with a FastAPI backend and Post
       (Frontend)
            |
            v
-      FastAPI
-      (Backend)
+   Express + TypeScript
+      (Backend API)
            |
            v
-     SQLAlchemy
+       Prisma
            |
            v
   PostgreSQL / Supabase
@@ -57,9 +58,7 @@ PricePulse/
 │
 ├── frontend/          # React + TypeScript frontend
 │
-├── backend/           # FastAPI backend
-│
-├── requirements.txt   # Python dependencies
+├── server/            # Express + TypeScript API (see server/README.md)
 │
 ├── README.md          # Project documentation
 │
@@ -77,33 +76,21 @@ cd PricePulse
 
 ### 2. Backend Setup
 
-Create a virtual environment:
+The API lives in `server/`. Full instructions, including a local database with
+sample data, are in [`server/README.md`](server/README.md).
 
 ```bash
-python -m venv venv
+cd server
+npm install
 ```
 
-Activate the virtual environment.
-
-**Windows:**
+Copy `.env.example` to `.env` and fill in the database connection and secrets, then:
 
 ```bash
-venv\Scripts\activate
+npm run dev
 ```
 
-Install dependencies:
-
-```bash
-pip install -r requirements.txt
-```
-
-Configure the required environment variables for the database connection.
-
-Start the FastAPI server:
-
-```bash
-uvicorn main:app --reload
-```
+The API runs on `http://localhost:8000`.
 
 ### 3. Frontend Setup
 
@@ -119,17 +106,18 @@ Install dependencies:
 npm install
 ```
 
-Start the frontend:
+Set `VITE_API_BASE_URL=http://localhost:8000` in `frontend/.env.local`, then start the frontend:
 
 ```bash
 npm run dev
 ```
 
+It runs on `http://localhost:3000`.
+
 ## 🌐 Application Links
 
 - **GitHub Repository:** [PricePulse](https://github.com/Kky2004/PricePulse)
 - **Live Demo:** Add your Render deployment URL here.
-- **API Documentation:** `http://localhost:8000/docs`
 
 ## 🎯 Project Objective
 
