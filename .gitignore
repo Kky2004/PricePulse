@@ -33,3 +33,9 @@ test-screenshots/
 # Image sourcing: raw downloads and the working sheet stay local
 frontend/public/images/_incoming/
 frontend/public/images/image-sources.csv
+
+# Office lock files (exist while a document is open in Excel/Word)
+~$*
+
+# Local Claude Code preview settings
+.claude/
