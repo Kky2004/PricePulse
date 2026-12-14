@@ -95,7 +95,7 @@ export default function HistoryView({ onSearch }: HistoryViewProps) {
           </div>
           <input
             type="text"
-            className="w-full pl-12 pr-4 py-3 bg-black border border-outline-variant/30 rounded-xl focus:ring-2 focus:ring-primary/20 transition-all font-sans text-xs"
+            className="w-full pl-12 pr-4 py-3 bg-surface border border-outline-variant/30 rounded-xl focus:ring-2 focus:ring-primary/20 transition-all font-sans text-xs"
             placeholder="Search in history"
             value={filterQuery}
             onChange={(e) => setFilterQuery(e.target.value)}
@@ -109,13 +109,13 @@ export default function HistoryView({ onSearch }: HistoryViewProps) {
           <p className="text-[10px] font-bold text-outline uppercase tracking-wider mb-0.5">Total</p>
           <p className="text-sm font-black text-primary">{items.length}</p>
         </div>
-        <div className="bg-black p-3 rounded-xl shadow-sm text-center border border-outline-variant/10">
+        <div className="bg-surface p-3 rounded-xl shadow-sm text-center border border-outline-variant/10">
           <p className="text-[10px] font-bold text-outline uppercase tracking-wider mb-0.5">Popular</p>
           <p className="text-xs font-bold text-primary truncate">
             {mostPopular ?? '—'}
           </p>
         </div>
-        <div className="bg-black p-3 rounded-xl shadow-sm text-center border border-outline-variant/10">
+        <div className="bg-surface p-3 rounded-xl shadow-sm text-center border border-outline-variant/10">
           <p className="text-[10px] font-bold text-outline uppercase tracking-wider mb-0.5">Last Search</p>
           <p className="text-[11px] font-black text-primary">
             {items[0] ? formatTimestamp(items[0].searched_at) : '—'}
@@ -125,7 +125,7 @@ export default function HistoryView({ onSearch }: HistoryViewProps) {
 
       {/* Search History List */}
       <section className="space-y-3">
-        <h2 className="text-sm font-black text-white px-1">Search History</h2>
+        <h2 className="text-sm font-black text-ink px-1">Search History</h2>
 
         <div className="flex flex-col gap-3">
           {filteredItems.length === 0 ? (

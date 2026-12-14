@@ -181,7 +181,7 @@ export default function TrendsView({ onSelectProduct }: TrendsViewProps) {
 
       {/* Header & Range Toggle */}
       <section className="space-y-4 pt-2">
-        <h2 className="text-2xl font-black tracking-tight text-white">Trends & Insights</h2>
+        <h2 className="text-2xl font-black tracking-tight text-ink">Trends & Insights</h2>
         <div className="flex bg-white/80 p-1 border border-outline-variant/30 rounded-xl w-fit">
           {(['7D', '30D', '1Y'] as const).map((r) => {
             const val = r.toLowerCase() as '7d' | '30d' | '1y';
@@ -212,10 +212,10 @@ export default function TrendsView({ onSelectProduct }: TrendsViewProps) {
               onClick={() => setSelectedProductId(p.id)}
               className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border transition-all text-xs font-bold shrink-0 cursor-pointer ${isSelected
                   ? 'border-primary bg-primary/5 text-primary'
-                  : 'border-outline-variant/30 bg-black hover:border-outline'
+                  : 'border-outline-variant/30 bg-surface hover:border-outline'
                 }`}
             >
-              <div className="w-5 h-5 rounded overflow-hidden flex items-center justify-center p-0.5 bg-black">
+              <div className="w-5 h-5 rounded overflow-hidden flex items-center justify-center p-0.5 bg-surface">
                 {p.image_url && <img
                   src={p.image_url}
                   className="object-contain"
@@ -241,7 +241,7 @@ export default function TrendsView({ onSelectProduct }: TrendsViewProps) {
             />}
           </div>
           <div>
-            <h3 className="text-[13px] font-bold text-white line-clamp-1">
+            <h3 className="text-[13px] font-bold text-ink line-clamp-1">
               {selectedProduct.title}
             </h3>
             {joinMeta(selectedProduct.brand, selectedProduct.category) && (
@@ -329,7 +329,7 @@ export default function TrendsView({ onSelectProduct }: TrendsViewProps) {
       {/* Market Movers -- now ranked by actual price change, not array order */}
       <section className="space-y-3">
         <div className="flex justify-between items-center">
-          <h3 className="text-sm font-bold text-white">Market Movers</h3>
+          <h3 className="text-sm font-bold text-ink">Market Movers</h3>
         </div>
 
         {marketMovers.length === 0 ? (

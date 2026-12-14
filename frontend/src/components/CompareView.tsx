@@ -202,8 +202,8 @@ export default function CompareView({
       {/* Search Bar */}
       <section className="space-y-4 pt-2">
         <div className="text-center space-y-1 py-2">
-          <h2 className="text-5xl font-black tracking-tight bg-gradient-to-r from-violet-400 via-purple-500 to-green-400 bg-clip-text text-transparent">Compare Prices Instantly</h2>
-          <p className="text-xl text-white font-semibold ">
+          <h2 className="text-4xl font-extrabold tracking-tight text-ink">Compare Prices Instantly</h2>
+          <p className="text-lg text-muted">
             Find the best deal from multiple marketplaces in seconds
           </p>
         </div>
@@ -215,11 +215,11 @@ export default function CompareView({
             runSearch(query);
           }}
         >
-          <div className="absolute left-4 text-violet-400 select-none pointer-events-none">
+          <div className="absolute left-4 text-muted select-none pointer-events-none">
             <span className="material-symbols-outlined">search</span>
           </div>
           <input
-            className="w-full bg-[#161B22] border border-violet-500/20 text-white placeholder:text-gray-400 rounded-xl py-3.5 pl-12 pr-28 text-sm focus:ring-2 focus:ring-violet-500/30 transition-all outline-none"
+            className="w-full bg-surface border border-line-strong text-ink placeholder:text-muted rounded-xl py-3.5 pl-12 pr-28 text-sm focus:ring-2 focus:ring-brand/30 transition-all outline-none"
             placeholder="Search products or brands..."
             aria-label="Search products"
             value={query}
@@ -232,15 +232,15 @@ export default function CompareView({
           />
           <button
             type="submit"
-            className="absolute right-2 px-4 py-2 rounded-lg bg-gradient-to-r from-violet-600 to-purple-700 text-white text-xs font-bold"
+            className="absolute right-2 px-4 py-2 rounded-lg bg-brand text-surface hover:bg-brand-hover text-xs font-bold"
           >
             Search
           </button>
         </form>
-        {isLoggedIn && <p className="text-[11px] text-gray-400 px-1">Searches are saved to your history.</p>}
+        {isLoggedIn && <p className="text-[11px] text-muted px-1">Searches are saved to your history.</p>}
 
         {search.status === 'loading' && (
-          <div className="p-3 text-center text-xs text-gray-400">Searching for “{search.query}”…</div>
+          <div className="p-3 text-center text-xs text-muted">Searching for “{search.query}”…</div>
         )}
         {search.status === 'error' && (
           <div className="p-3 text-center text-xs text-red-400">{search.message}</div>
@@ -472,7 +472,7 @@ export default function CompareView({
 
       {/* Add Modal */}
       {isAdmin && showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay">
           <div className="bg-white rounded-xl p-6 w-full max-w-sm space-y-4 shadow-xl border border-outline-variant/10">
             <div className="flex justify-between items-center">
               <h3 className="text-base font-bold text-on-surface">Add New Price Tracker</h3>

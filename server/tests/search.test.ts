@@ -34,6 +34,12 @@ describe("GET /search", () => {
     ]);
   });
 
+  it("matches on category too, combined with other words", async () => {
+    const titles = async (q: string) => (await search(q).expect(200)).body.map((r: { title: string }) => r.title);
+    expect(await titles("mobile")).toEqual(["iPhone 15 Pro", "Pixel 8"]);
+    expect(await titles("MOBILE apple")).toEqual(["iPhone 15 Pro"]);
+  });
+
   it("matches case-insensitively on title, brand or slug, every word required", async () => {
     const titles = async (q: string) => (await search(q).expect(200)).body.map((r: { title: string }) => r.title);
     expect(await titles("IPHONE")).toEqual(["iPhone 15 Pro"]);

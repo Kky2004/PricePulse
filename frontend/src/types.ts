@@ -26,7 +26,7 @@ export interface PriceHistoryPoint {
 
 export interface PricePoint {
   price: number;
-  recorded_at: string;
+  recorded_at: string | null;
 }
 
 export interface PriceTrend {

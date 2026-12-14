@@ -143,16 +143,16 @@ export default function ProductDetailView({
               <span className="text-base font-black text-on-surface">{formatPrice(Math.round((value as number) * 100) / 100)}</span>
             </div>
           ))}
-          <p className="col-span-3 text-[11px] text-gray-400 px-1">
+          <p className="col-span-3 text-[11px] text-muted px-1">
             From {stats.count} recorded price{stats.count === 1 ? '' : 's'} across all platforms.
           </p>
         </section>
       )}
 
       <section className="space-y-3">
-        <h3 className="text-sm font-bold text-white px-1">Marketplace Comparison</h3>
+        <h3 className="text-sm font-bold text-ink px-1">Marketplace Comparison</h3>
         {listings.length === 0 ? (
-          <p className="text-xs text-gray-400 px-1">No marketplace listings yet.</p>
+          <p className="text-xs text-muted px-1">No marketplace listings yet.</p>
         ) : (
           <div className="bg-white rounded-xl shadow-sm overflow-hidden border border-outline-variant/10 divide-y divide-custom-bg">
             {listings.map((listing) => {
