@@ -3,6 +3,8 @@ import express from "express";
 import { env } from "./env.js";
 import { errorHandler, notFoundHandler } from "./middleware/errors.js";
 import { authRouter } from "./routes/auth.js";
+import { productsRouter } from "./routes/products.js";
+import { searchRouter } from "./routes/search.js";
 
 /** Builds the app without listening, so tests can drive it with Supertest. */
 export function createApp() {
@@ -27,7 +29,9 @@ export function createApp() {
   });
 
   app.use("/auth", authRouter);
-  // Product, search, listings, prices, history and dashboard routes: steps 3–4.
+  app.use("/products", productsRouter);
+  app.use("/search", searchRouter);
+  // Listings, prices, history and dashboard routes: step 4.
 
   app.use(notFoundHandler);
   app.use(errorHandler);
