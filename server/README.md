@@ -24,11 +24,14 @@ npm run dev
 
 ### Running the whole app locally on fake data
 
-With the throwaway Postgres below running, create a `pricepulse_dev` database
-with the live schema and fill it with fake demo data. `seed:dev` wipes it first
-and refuses anything but a localhost database named `*_dev`.
+Start the local Postgres with `npm run db:start` (data in `$HOME\.pricepulse\pgdata`,
+port 55432; `npm run db:stop` stops it). It survives restarts of the terminal and of
+Claude sessions; run `db:start` again after rebooting. The first time, create a
+`pricepulse_dev` database with the live schema and fill it with sample data.
+`seed:dev` wipes it first and refuses anything but a localhost database named `*_dev`.
 
 ```powershell
+npm run db:start
 $psql = "C:\Program Files\PostgreSQL\18\bin\psql.exe"
 & $psql -h localhost -p 55432 -U postgres -c "CREATE DATABASE pricepulse_dev"
 foreach ($f in "tests\sql\baseline_live_schema.sql", "sql\001_slug_and_search_history_user.sql", "sql\003_products_id_integer.sql") {

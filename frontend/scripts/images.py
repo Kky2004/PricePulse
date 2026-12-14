@@ -77,10 +77,17 @@ def read_xlsx(path: Path) -> list[list[str]]:
 
 
 def read_sheet(path: Path) -> list[dict]:
-    if path.suffix.lower() == ".xlsx":
+    # Decide by content, not name: an .xlsx renamed to .csv is still a zip file.
+    if path.read_bytes()[:4] == b"PK\x03\x04":
         raw = read_xlsx(path)
     else:
-        raw = list(csv.reader(io.StringIO(path.read_text(encoding="utf-8-sig"))))
+        data = path.read_bytes()
+        try:
+            text = data.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            # Excel's plain "CSV" saves in the Windows code page, not UTF-8.
+            text = data.decode("cp1252", errors="replace")
+        raw = list(csv.reader(io.StringIO(text)))
     # The header is the first row that starts with "Type" (a note may sit above it).
     start = next(i for i, r in enumerate(raw) if r and r[0].strip() == "Type")
     header = [h.strip() for h in raw[start]]
