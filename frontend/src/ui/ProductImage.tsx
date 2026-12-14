@@ -28,8 +28,8 @@ export function ProductImage({ src, alt, width, height, priority = false, classN
   if (!usable || failed) {
     return (
       <div
-        role="img"
-        aria-label={`${alt} (no photo yet)`}
+        // alt="" means decorative (the title is next to it): hide the placeholder too.
+        {...(alt ? { role: 'img', 'aria-label': `${alt} (no photo yet)` } : { 'aria-hidden': true })}
         style={{ aspectRatio: `${width} / ${height}` }}
         className={`flex items-center justify-center bg-page text-line-strong ${className}`}
       >

@@ -40,28 +40,6 @@
   --radius-control: 6px;
   --radius-card: 12px;
 
-  /*
-   * Older tokens, still used by the screens that steps 3 and 4 redesign
-   * (compare, product, trends, history). "primary" now points at the brand
-   * colour so no blue is left. Remove them with those screens.
-   */
-  --color-primary: var(--color-brand);
-  --color-primary-hover: var(--color-brand-hover);
-  --color-primary-container: var(--color-brand-soft);
-  --color-on-primary-container: var(--color-brand);
-  --color-secondary: #059669;
-  --color-secondary-container: #d1fae5;
-  --color-on-secondary-container: #065f46;
-  --color-tertiary: #b45309;
-  --color-tertiary-container: #fef3c7;
-  --color-on-tertiary-container: #92400e;
-  /* Neutrals mapped onto the warm palette (the old slate greys were blue-tinted). */
-  --color-custom-bg: var(--color-page);
-  --color-on-surface: var(--color-ink);
-  --color-on-surface-variant: var(--color-muted);
-  --color-border: var(--color-line);
-  --color-outline: var(--color-muted);
-  --color-outline-variant: var(--color-line-strong);
 }
 
 html {
@@ -86,13 +64,6 @@ h1, h2, h3, h4, h5, h6 {
   font-variant-numeric: tabular-nums;
 }
 
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
