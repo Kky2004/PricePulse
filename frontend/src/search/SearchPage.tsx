@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthContext';
 import { Button, buttonClass } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { ProductCard } from '../ui/ProductCard';
+import { productImageSrc } from '../images/siteImages';
 import { SearchBox } from '../ui/SearchBox';
 import { Skeleton } from '../ui/Skeleton';
 import { Product, ProductListing, SearchResult } from '../types';
@@ -261,7 +262,7 @@ export function SearchPage() {
                     title={product.title}
                     brand={product.brand}
                     category={product.category}
-                    imageUrl={product.image_url}
+                    imageUrl={productImageSrc(product)}
                     price={best?.price ?? null}
                     platform={best?.platform ?? null}
                     storeCount={new Set(offers.map((o) => o.platform)).size}

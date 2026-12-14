@@ -6,6 +6,7 @@ import { getPricedProducts } from '../services/landingService';
 import { PriceTrend, Product, ProductListing, ProductWithBestPrice } from '../types';
 import { formatDateOnly, formatDateTime, formatPrice, joinMeta } from '../utils/format';
 import { ProductImage } from '../ui/ProductImage';
+import { productImageSrc } from '../images/siteImages';
 import { PriceHistoryChart } from '../ui/PriceHistoryChart';
 import { PriceChange } from '../ui/PriceChange';
 import { ProductCard } from '../ui/ProductCard';
@@ -96,7 +97,7 @@ function ProductDetail({ product, listings, priceTrends, catalogue }: Detail & {
 
       {/* Image left; price, store and buy button right */}
       <section className="grid gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-12">
-        <ProductImage src={product.image_url} alt={product.title} width={600} height={600} priority className="w-full rounded-card border border-line" />
+        <ProductImage src={productImageSrc(product)} alt={product.title} width={600} height={600} priority className="w-full rounded-card border border-line" />
         <div className="space-y-6">
           <div className="space-y-2">
             <h1 className="text-3xl font-extrabold leading-tight tracking-tight">{product.title}</h1>
@@ -189,7 +190,7 @@ function ProductDetail({ product, listings, priceTrends, catalogue }: Detail & {
                   title={p.title}
                   brand={p.brand}
                   category={p.category}
-                  imageUrl={p.image_url}
+                  imageUrl={productImageSrc(p)}
                   price={p.bestPrice.price}
                   platform={p.bestPrice.platform}
                   storeCount={0}

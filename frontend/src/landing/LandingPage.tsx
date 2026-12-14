@@ -11,7 +11,7 @@ import { getProductDetailData } from '../services/productDetailService';
 import type { DashboardDeal } from '../services/dashboardService';
 import { PriceTrend, Product, ProductListing, ProductWithBestPrice } from '../types';
 import { formatPrice, joinMeta } from '../utils/format';
-import { categoryImage } from './images';
+import { categoryImageSrc, productImageSrc } from '../images/siteImages';
 
 /** Loads once; `data` is undefined while loading, null on failure. */
 function useLoad<T>(load: () => Promise<T>, deps: unknown[] = []): T | null | undefined {
@@ -122,7 +122,7 @@ function HeroProduct({ product, listings }: HeroData) {
   return (
     <article aria-labelledby="hero-product" className="rounded-card border border-line bg-surface">
       <div className="flex gap-4 border-b border-line p-5">
-        <ProductImage src={product.image_url} alt={product.title} width={96} height={96} priority className="h-24 w-24 shrink-0 rounded-control" />
+        <ProductImage src={productImageSrc(product)} alt={product.title} width={96} height={96} priority className="h-24 w-24 shrink-0 rounded-control" />
         <div className="min-w-0 space-y-1">
           <p className="text-sm text-muted">Example from our data</p>
           <h2 id="hero-product" className="text-lg font-bold leading-snug">
@@ -192,7 +192,7 @@ function Categories({ categories }: { categories: { category: string; product_co
                 <li key={c.category}>
                   <Link to={categoryLink(c.category)} className="group block space-y-2 rounded-card">
                     <ProductImage
-                      src={categoryImage(c.category)}
+                      src={categoryImageSrc(c.category)}
                       alt={c.category}
                       width={600}
                       height={450}
@@ -362,7 +362,7 @@ function RecentlyAdded({ products }: { products: ProductWithBestPrice[] | null |
             : recent.map((p) => (
                 <li key={p.id}>
                   <Link to={`/product/${p.id}`} className="group block space-y-2 rounded-card">
-                    <ProductImage src={p.image_url} alt={p.title} width={400} height={400} className="w-full rounded-card border border-line" />
+                    <ProductImage src={productImageSrc(p)} alt={p.title} width={400} height={400} className="w-full rounded-card border border-line" />
                     <span className="line-clamp-2 block font-semibold leading-snug group-hover:text-brand group-hover:underline">{p.title}</span>
                     <span className="block text-sm text-muted">
                       from <span className="font-bold text-ink tabular-nums">{formatPrice(p.bestPrice.price)}</span> at {p.bestPrice.platform}

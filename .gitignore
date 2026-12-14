@@ -29,3 +29,7 @@ Thumbs.db
 
 # Local UI test screenshots
 test-screenshots/
+
+# Image sourcing: raw downloads and the working sheet stay local
+frontend/public/images/_incoming/
+frontend/public/images/image-sources.csv

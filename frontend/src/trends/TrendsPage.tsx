@@ -8,6 +8,7 @@ import { Button, buttonClass } from '../ui/Button';
 import { PriceChange } from '../ui/PriceChange';
 import { PriceHistoryChart } from '../ui/PriceHistoryChart';
 import { ProductImage } from '../ui/ProductImage';
+import { productImageSrc } from '../images/siteImages';
 import { Skeleton } from '../ui/Skeleton';
 
 const RANGES = [
@@ -232,7 +233,7 @@ function MoverList({
           {movers.map(({ product, move }) => (
             <li key={product.id}>
               <Link to={`/product/${product.id}`} className="group flex items-center gap-3 rounded-card p-3">
-                <ProductImage src={product.image_url} alt="" width={56} height={56} className="h-14 w-14 shrink-0 rounded-control border border-line" />
+                <ProductImage src={productImageSrc(product)} alt="" width={56} height={56} className="h-14 w-14 shrink-0 rounded-control border border-line" />
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <p className="line-clamp-2 font-semibold group-hover:text-brand group-hover:underline">{product.title}</p>
                   <p className="text-sm">

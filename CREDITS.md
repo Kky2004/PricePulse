@@ -1,9 +1,4 @@
-# Image credits
+# Credits
 
-Every image in `frontend/public/images/` is listed here with its source and licence.
-Images are stored locally (no hotlinking). Product photos and store logos are not
-copied from store websites.
-
-| File | Source (URL) | Author | Licence |
-|---|---|---|---|
-| _none yet_ | | | |
+Image credits are in [`frontend/public/images/CREDITS.md`](frontend/public/images/CREDITS.md),
+generated from the image sourcing sheet by `frontend/scripts/images.py`.

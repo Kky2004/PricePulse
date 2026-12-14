@@ -34,11 +34,11 @@ describe("GET /products/with-best-prices", () => {
     const res = await request(app).get("/products/with-best-prices").expect(200);
     expect(res.body).toEqual([
       {
-        id: cat.pixel.id, title: "Pixel 8", brand: "Google", category: "Mobile", image_url: "https://img.example/p8.png",
+        id: cat.pixel.id, title: "Pixel 8", brand: "Google", category: "Mobile", image_url: "https://img.example/p8.png", slug: "pixel-8", created_at: "2026-05-03",
         bestPrice: { price: 649, platform: "Amazon", seller_name: "A", product_url: "https://amazon.example/p8" },
       },
       {
-        id: cat.iphone.id, title: "iPhone 15 Pro", brand: "Apple", category: "Mobile", image_url: null,
+        id: cat.iphone.id, title: "iPhone 15 Pro", brand: "Apple", category: "Mobile", image_url: null, slug: "iphone-15-pro", created_at: null,
         bestPrice: { price: 79999, platform: "Amazon", seller_name: null, product_url: null },
       },
     ]);
