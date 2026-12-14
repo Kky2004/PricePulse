@@ -1,0 +1,90 @@
+// Mirrors the EXISTING Supabase tables, as reported by sql/000_inspect_schema.sql
+// on 2026-12-14 (Postgres 17.6). Table names, column names, types and ids are
+// unchanged. This file is never pushed to the live database: no `prisma migrate`,
+// no `prisma db push`. Schema changes go through reviewed SQL in sql/.
+//
+// Field names stay snake_case on purpose: API responses are built from these
+// rows, and the frontend expects the same snake_case keys FastAPI returned.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  // Live default is uuid_generate_v4(); Postgres fills it on insert.
+  id            String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  full_name     String          @db.VarChar(100)
+  email         String          @unique @db.VarChar(255)
+  password_hash String
+  searches      SearchHistory[]
+
+  @@map("users")
+}
+
+model Product {
+  // INTEGER after sql/003 (live is BIGINT before it). With BIGINT here and
+  // INTEGER in product_listings.product_id, Prisma silently returned no
+  // listings for `include`. src/schemaCheck.ts refuses to start until 003 ran.
+  id          Int              @id @default(autoincrement())
+  title       String           @db.VarChar(255)
+  brand       String?          @db.VarChar(255)
+  category    String?          @db.VarChar
+  description String?          @db.VarChar
+  image_url   String?          @db.VarChar
+  // DATE with no default on the live table: the app must set it on insert.
+  created_at  DateTime?        @db.Date
+  slug        String?          @unique(map: "ix_products_slug") @db.VarChar
+  listings    ProductListing[]
+
+  @@map("products")
+}
+
+model ProductListing {
+  id            Int            @id @default(autoincrement())
+  product_id    Int
+  platform      String         @db.VarChar
+  price         Float
+  rating        Float?
+  reviews_count Int?
+  stock_status  String?        @db.VarChar
+  product_url   String?
+  seller_name   String?        @db.VarChar
+  // timestamp WITHOUT time zone, default now(); the database's TimeZone is UTC.
+  recorded_at   DateTime?      @default(dbgenerated("now()")) @db.Timestamp(6)
+  product       Product        @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  price_history PriceHistory[]
+
+  @@index([product_id], map: "idx_product_listings_product_id")
+  @@map("product_listings")
+}
+
+model PriceHistory {
+  id                 Int            @id @default(autoincrement())
+  product_listing_id Int
+  price              Float
+  recorded_at        DateTime?      @default(dbgenerated("now()")) @db.Timestamp(6)
+  listing            ProductListing @relation(fields: [product_listing_id], references: [id], onDelete: Cascade)
+
+  @@index([product_listing_id], map: "idx_price_history_listing_id")
+  @@map("price_history")
+}
+
+model SearchHistory {
+  id           Int       @id @default(autoincrement())
+  product_name String    @db.VarChar
+  searched_at  DateTime? @default(dbgenerated("now()")) @db.Timestamp(6)
+  // Added by sql/001. Nullable: the 53 existing rows have no owner and are
+  // never returned to anyone. Every new row sets it.
+  user_id      String?   @db.Uuid
+  user         User?     @relation(fields: [user_id], references: [id], onDelete: Cascade, map: "fk_search_history_user_id_users")
+
+  @@index([user_id], map: "ix_search_history_user_id")
+  @@map("search_history")
+}
