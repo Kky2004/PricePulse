@@ -10,9 +10,9 @@ type Suggestion = { id: number; title: string };
  * arrow keys move through them, Enter opens the highlighted product, and
  * Enter without a highlight (or the button) searches for the text.
  */
-export function SearchBox({ size = 'lg', autoFocus = false }: { size?: 'md' | 'lg'; autoFocus?: boolean }) {
+export function SearchBox({ size = 'lg', autoFocus = false, initialText = '' }: { size?: 'md' | 'lg'; autoFocus?: boolean; initialText?: string }) {
   const navigate = useNavigate();
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText);
   const [items, setItems] = useState<Suggestion[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -22,7 +22,8 @@ export function SearchBox({ size = 'lg', autoFocus = false }: { size?: 'md' | 'l
   // Ask for suggestions 200ms after typing stops; ignore late answers.
   useEffect(() => {
     const q = text.trim();
-    if (q.length < 2) {
+    // Don't pop suggestions open for text the page filled in (e.g. "earbuds" on a results page).
+    if (q.length < 2 || q === initialText.trim()) {
       setItems([]);
       return;
     }
@@ -54,7 +55,7 @@ export function SearchBox({ size = 'lg', autoFocus = false }: { size?: 'md' | 'l
   const go = (item?: Suggestion) => {
     setOpen(false);
     if (item) navigate(`/product/${item.id}`);
-    else if (text.trim()) navigate(`/compare?q=${encodeURIComponent(text.trim())}`);
+    else if (text.trim()) navigate(`/search?q=${encodeURIComponent(text.trim())}`);
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {

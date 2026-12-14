@@ -16,7 +16,7 @@ export function Footer() {
         <nav aria-label="Footer" className="space-y-2 text-sm">
           <h2 className="font-bold text-ink">Explore</h2>
           <ul className="space-y-2">
-            <li><Link className="text-muted hover:text-brand hover:underline" to="/compare">Compare prices</Link></li>
+            <li><Link className="text-muted hover:text-brand hover:underline" to="/search">Compare prices</Link></li>
             <li><Link className="text-muted hover:text-brand hover:underline" to="/trends">Price trends</Link></li>
             <li><Link className="text-muted hover:text-brand hover:underline" to="/#how-it-works">How it works</Link></li>
             <li><Link className="text-muted hover:text-brand hover:underline" to="/#faq">FAQ</Link></li>

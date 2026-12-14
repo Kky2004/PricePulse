@@ -18,7 +18,7 @@ export function Header() {
 
         {/* Desktop navigation; on mobile the bottom tabs take over. */}
         <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
-          <NavLink to="/compare" className={navClass}>Compare</NavLink>
+          <NavLink to="/search" className={navClass}>Compare</NavLink>
           <NavLink to="/trends" className={navClass}>Trends</NavLink>
           {user && <NavLink to="/history" className={navClass}>History</NavLink>}
         </nav>

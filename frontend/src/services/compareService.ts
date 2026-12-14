@@ -70,7 +70,7 @@ export function deriveBestPrices(products: Product[], listings: ProductListing[]
   return result;
 }
 
-/** Single combined fetch for CompareView: products, listings, and derived best prices. */
+/** Products, every listing (paged) and the best price per product, in one call. */
 export async function getCompareData(): Promise<{
   products: Product[];
   listings: ProductListing[];
@@ -96,6 +96,7 @@ export async function createCustomTrack(data: {
   currentPrice: number;
   category: string;
   store: string;
+  productUrl?: string;
 }): Promise<{ product: Product; listing: ProductListing }> {
   const product = await fetchJson<Product>('/products', {
     method: 'POST',
@@ -114,6 +115,7 @@ export async function createCustomTrack(data: {
       product_id: product.id,
       platform: data.store,
       price: data.currentPrice,
+      product_url: data.productUrl || null,
     }),
   });
 

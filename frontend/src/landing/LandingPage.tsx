@@ -29,7 +29,7 @@ function useLoad<T>(load: () => Promise<T>, deps: unknown[] = []): T | null | un
   return data;
 }
 
-const searchLink = (q: string) => `/compare?q=${encodeURIComponent(q)}`;
+const categoryLink = (c: string) => `/search?category=${encodeURIComponent(c)}`;
 const Container = ({ children, className = '' }: { children: React.ReactNode; className?: string }) => (
   <div className={`mx-auto max-w-[1200px] px-4 md:px-6 ${className}`}>{children}</div>
 );
@@ -86,7 +86,7 @@ function Hero({ hero, heroLoading, popular }: { hero: HeroData | null; heroLoadi
             <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
               <span>Popular:</span>
               {popular.map((c) => (
-                <Link key={c.category} to={searchLink(c.category)} className="rounded-control border border-line px-2.5 py-1 font-medium text-ink hover:border-brand hover:text-brand">
+                <Link key={c.category} to={categoryLink(c.category)} className="rounded-control border border-line px-2.5 py-1 font-medium text-ink hover:border-brand hover:text-brand">
                   {c.category}
                 </Link>
               ))}
@@ -190,7 +190,7 @@ function Categories({ categories }: { categories: { category: string; product_co
               ))
             : categories?.map((c) => (
                 <li key={c.category}>
-                  <Link to={searchLink(c.category)} className="group block space-y-2 rounded-card">
+                  <Link to={categoryLink(c.category)} className="group block space-y-2 rounded-card">
                     <ProductImage
                       src={categoryImage(c.category)}
                       alt={c.category}
@@ -223,7 +223,7 @@ function PriceGaps({ gaps }: { gaps: DashboardDeal[] | null | undefined }) {
             <h2 id="gaps" className="text-2xl font-bold">Biggest price gaps</h2>
             <p className="text-muted">The same product, priced very differently from one store to the next.</p>
           </div>
-          <Link to="/compare" className={buttonClass('link', 'md')}>
+          <Link to="/search" className={buttonClass('link', 'md')}>
             Compare all products <ArrowRight size={16} aria-hidden />
           </Link>
         </div>

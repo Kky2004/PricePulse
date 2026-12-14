@@ -1,10 +1,18 @@
-import { BrowserRouter, Route, Routes } from 'react-router';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { ToastProvider } from './ui/Toast';
 import { AuthProvider } from './auth/AuthContext';
 import { AppLayout } from './layout/AppLayout';
 import { LandingPage } from './landing/LandingPage';
-import { ComparePage, HistoryPage, ProductPage, TrendsPage } from './pages/LegacyPages';
+import { HistoryPage, TrendsPage } from './pages/LegacyPages';
+import { SearchPage } from './search/SearchPage';
+import { ProductPage } from './product/ProductPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+
+/** Old /compare links (bookmarks, history) go to the search page with the same query. */
+function CompareRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={`/search${search}`} replace />;
+}
 
 export default function App() {
   return (
@@ -14,7 +22,8 @@ export default function App() {
           <Routes>
             <Route element={<AppLayout />}>
               <Route index element={<LandingPage />} />
-              <Route path="compare" element={<ComparePage />} />
+              <Route path="search" element={<SearchPage />} />
+              <Route path="compare" element={<CompareRedirect />} />
               <Route path="product/:id" element={<ProductPage />} />
               <Route path="trends" element={<TrendsPage />} />
               <Route path="history" element={<HistoryPage />} />

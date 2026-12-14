@@ -30,7 +30,7 @@ export function getPriceTrend(productId: number): Promise<PriceTrend[]> {
 }
 
 /**
- * Fetches everything ProductDetailView needs for one product in parallel.
+ * Fetches everything the product page needs for one product in parallel.
  * best-price and price-trend both 404 if the product has no listings yet
  * (e.g. a just-created custom-tracked product with only 1 platform) --
  * those failures are handled gracefully, not surfaced as a hard error,

@@ -10,7 +10,7 @@ export function NotFoundPage({ what = 'page' }: { what?: 'page' | 'product' }) {
       <p className="text-muted">It may have been removed, or the link may be wrong.</p>
       <div className="flex justify-center gap-3">
         <Link to="/" className={buttonClass('primary')}>Go to the home page</Link>
-        <Link to="/compare" className={buttonClass('secondary')}>Search products</Link>
+        <Link to="/search" className={buttonClass('secondary')}>Browse products</Link>
       </div>
     </div>
   );

@@ -9,6 +9,8 @@ interface ModalProps {
   children: React.ReactNode;
   /** Buttons row; put the primary button first and a "Cancel" link after it. */
   footer?: React.ReactNode;
+  /** "sheet" slides up from the bottom edge (mobile filters). */
+  variant?: 'dialog' | 'sheet';
 }
 
 /**
@@ -16,7 +18,7 @@ interface ModalProps {
  * makes the rest of the page inert (so focus can't leave the modal), closes it
  * on Esc, and draws the backdrop. We add returning focus to whatever opened it.
  */
-export function Modal({ open, onClose, title, description, children, footer }: ModalProps) {
+export function Modal({ open, onClose, title, description, children, footer, variant = 'dialog' }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const titleId = useId();
@@ -59,7 +61,11 @@ export function Modal({ open, onClose, title, description, children, footer }: M
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-card bg-surface p-0 text-ink backdrop:bg-overlay"
+      className={
+        variant === 'sheet'
+          ? 'mx-0 mb-0 mt-auto w-full max-w-none max-h-[85vh] rounded-t-card bg-surface p-0 text-ink backdrop:bg-overlay'
+          : 'm-auto w-[calc(100%-2rem)] max-w-md max-h-[calc(100vh-2rem)] rounded-card bg-surface p-0 text-ink backdrop:bg-overlay'
+      }
     >
       {open && (
         <div className="p-6 space-y-5">

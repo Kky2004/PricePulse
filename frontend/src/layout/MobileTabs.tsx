@@ -14,7 +14,7 @@ export function MobileTabs() {
         <Home size={22} aria-hidden />
         Home
       </NavLink>
-      <NavLink to="/compare" className={tabClass}>
+      <NavLink to="/search" className={tabClass}>
         <ArrowLeftRight size={22} aria-hidden />
         Compare
       </NavLink>
