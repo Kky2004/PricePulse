@@ -21,3 +21,8 @@ build/
 Thumbs.db
 .vscode/
 .idea/
+
+# Database backups (contain user data)
+*.dump
+*.backup
+*.sql.gz

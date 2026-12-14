@@ -46,35 +46,79 @@ user `postgres.<project-ref>`, host `aws-0-<region>.pooler.supabase.com`) as `DA
   project's pooler limit, and each Render instance opens its own pool.
 - No `directUrl`/`DIRECT_URL` is configured: the Prisma CLI is never run against Supabase.
 
+## Timestamps
+
+`*_at` columns are `timestamp without time zone` and are read as **UTC**
+(decided 2026-12-14). The database `TimeZone` is UTC, so new rows written by
+`DEFAULT now()` are UTC. Existing rows were imported at whole-minute/day
+precision and are left unchanged. The API returns ISO strings ending in `Z`.
+`products.created_at` is a `DATE` and is returned as `YYYY-MM-DD`.
+
 ## Live database runbook (you run these; nothing here was run against Supabase)
 
-Set the connection string only in your shell, never in a file that's committed:
-`$env:LIVE_DB_URL` (direct or session-pooler string) and
-`$env:PSQL = "C:\Program Files\PostgreSQL\18\bin"`. Every script below is one
-transaction, safe to re-run, and deletes no data.
+Set the connection string only in your shell, never in a committed file:
+`$env:LIVE_DB_URL` (direct or session-pooler string, user `postgres`) and
+`$env:PSQL = "C:\Program Files\PostgreSQL\18\bin"`. Every SQL file is one
+transaction, safe to re-run, and deletes no data. Use `psql -f` with
+`ON_ERROR_STOP=1` as shown, not the SQL editor: a failed step stops psql and rolls
+the whole file back. Run them as `postgres` (002 changes `postgres`'s default privileges).
 
-1. **Backup** (custom format; keep the file private, it contains user data):
+### Part A: now, while the old FastAPI app is still live
+
+The old app (commit `06d2123`) was run locally against a copy of the live schema
+before and after 001 + 002 + 003: 31 requests, identical responses (see
+"Compatibility check" below). None of these steps touch passwords.
+
+1. **Backup** (custom format; keep it private, it contains user data):
    ```powershell
    & "$env:PSQL\pg_dump.exe" --format=custom --no-owner --no-privileges --schema=public -d "$env:LIVE_DB_URL" -f "pricepulse-backup-$(Get-Date -Format yyyyMMdd-HHmm).dump"
    & "$env:PSQL\pg_restore.exe" --list "pricepulse-backup-<stamp>.dump" | Select-Object -First 20
    ```
 2. **Close the Data API (urgent):** run `sql/002_check_exposure.sql` (read-only) and
-   confirm `owner` is `postgres` or `checked_as_bypassrls` is true. Then run:
+   confirm `owner` is `postgres` on every table. Then:
    ```powershell
    & "$env:PSQL\psql.exe" -X -v ON_ERROR_STOP=1 -d "$env:LIVE_DB_URL" -f sql/002_enable_rls.sql
    ```
-   Re-run the check: every row should show `rls_enabled = true` and all four
-   `anon_*`/`authed_*` columns `false`. The FastAPI backend keeps working.
+   Re-run the check: `rls_enabled = true` and all four `anon_*`/`authed_*` columns `false`.
 3. **Slug and history owner:** `sql/001_slug_and_search_history_user.sql`, then
    `sql/001_verify.sql` (expect `0, 0, true, true`).
-4. **products.id to INTEGER:** `sql/003_products_id_integer.sql`. The Express
-   server refuses to start until 001 and 003 have run.
-5. **Passwords:** `npm run hash-passwords` (dry run), then
-   `npm run hash-passwords -- --apply`, with `DATABASE_URL` set to the live
-   database in your shell. All 12 live users currently have plain-text passwords.
+4. **products.id to INTEGER:** `sql/003_products_id_integer.sql`.
 
-Use `psql -f` with `ON_ERROR_STOP=1` as shown, not the SQL editor: if a step fails,
-psql stops and the whole transaction rolls back.
+### Part B: at cutover, when the Express server replaces the old app
+
+The old app compares plain-text passwords; the Express server only accepts
+bcrypt hashes. So hashing must happen **at** the switch: hashing earlier locks
+everyone out of the old app, hashing later locks everyone out of the new one.
+Do this at a quiet time; logins fail for the few minutes between steps 6 and 8.
+
+5. Deploy the Express server as its own Render service (env from
+   `.env.example`, a **new** `JWT_SECRET_KEY`). It refuses to start unless
+   001 and 003 have been applied. Check `GET /` responds.
+6. Redeploy the frontend with `VITE_API_BASE_URL` set to the Express URL.
+7. Suspend the old FastAPI service, so nothing writes plain-text passwords any more.
+8. Hash the passwords, with `$env:DATABASE_URL` set to the live database in this shell only:
+   ```powershell
+   npm run hash-passwords               # dry run: counts only
+   npm run hash-passwords -- --apply
+   npm run hash-passwords               # expect "Plain text: 0" (or only >72-byte ones)
+   ```
+9. Everyone logs in again: old tokens were signed with the old app's hard-coded
+   key, which is public in git history, and must never be reused.
+
+Rollback after step 8: the old app can't check hashes, so roll back to the
+Phase 0 FastAPI code (bcrypt), not the old one; or restore the backup.
 
 Restore, if ever needed: `pg_restore --clean --if-exists --no-owner -d <url> <file>`.
 That overwrites the tables, so check first.
+
+## Compatibility check (old app vs 001–003)
+
+Done once on 2026-12-14, locally: the deployed FastAPI code was run against two
+copies of the live schema with the same data, one untouched and one after
+001 + 002 + 003, connected as a non-superuser table owner (like `postgres` on
+Supabase). The same 31 requests (all reads the frontend uses, signup, plain-text
+login, history writes, listing and price writes) gave identical responses.
+Four routes crash with a 500 before and after alike (`/search`,
+`/search/suggestions`, `/best-deal`, `POST /products`); those bugs predate
+this work. The old app uses psycopg2 without server-side prepared statements,
+so 003's column type change can't break its cached plans.

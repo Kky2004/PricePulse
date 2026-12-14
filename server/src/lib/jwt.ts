@@ -1,4 +1,4 @@
-// Login tokens. Same format as the FastAPI backend (HS256, payload
+// Login tokens. Same format as the Phase 0 FastAPI backend (HS256, payload
 // { user_id, email, exp }, signed with JWT_SECRET_KEY), so tokens issued by
 // either backend are accepted by the other during the switch-over.
 import jwt from "jsonwebtoken";
