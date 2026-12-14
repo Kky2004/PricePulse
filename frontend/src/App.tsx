@@ -560,28 +560,31 @@
 
 
 import { useState, useEffect } from 'react';
-import { Product, ProductListing, BestPrice, PriceTrend } from './types';
+import { AuthUser, Product, ProductListing, BestPrice, PriceTrend } from './types';
 import DashboardView from './components/DashboardView';
-import CompareView from './components/CompareView';
+import CompareView, { resetCompareSearch } from './components/CompareView';
 import HistoryView from './components/HistoryView';
 import TrendsView from './components/TrendsView';
 import ProductDetailView from './components/ProductDetailView';
-import { getProducts } from './services/dashboardService';
 import { getProductDetailData } from './services/productDetailService';
-import { loginUser, signupUser } from './services/authService';
+import { getMe, loginUser, signupUser } from './services/authService';
 import { clearAllCache } from './services/Apicache';
 
 export default function App() {
-  const [products, setProducts] = useState<Product[]>([]);
   const [activeTab, setActiveTab] = useState<'dashboard' | 'compare' | 'history' | 'trends'>('dashboard');
   // FIX: Product.id is a number (DB primary key), not a string slug --
   // this was the source of the "error at p.id" bug. Every comparison
   // like `p.id === selectedProductId` silently failed (or didn't
   // typecheck) because it compared a number to a string.
   const [selectedProductId, setSelectedProductId] = useState<number | null>(null);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const isLoggedIn = user !== null;
+  // Text handed to Compare's search box (from the dashboard search, a chip or
+  // a history entry). The nonce makes the same keyword searchable twice.
+  const [compareSearch, setCompareSearch] = useState({ keyword: '', nonce: 0 });
 
+  const [detailProduct, setDetailProduct] = useState<Product | null>(null);
+  const [detailError, setDetailError] = useState<string | null>(null);
   // Data for the currently open ProductDetailView -- fetched fresh each
   // time selectedProductId changes, since listings/prices/trends are
   // per-product and weren't loaded as part of the main product list.
@@ -601,28 +604,23 @@ export default function App() {
   // Custom toast alert feedback
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Load products from backend on mount
+  // Restore the session from a saved token. /auth/me says whether the token
+  // still works (it may have expired) and whether this user is an admin.
   useEffect(() => {
-    const loadProducts = async () => {
-      try {
-        setLoading(true);
-        const data = await getProducts();
-        if (data && Array.isArray(data) && data.length > 0) {
-          console.log('✅ Loaded products from backend:', data.length);
-          setProducts(data);
-        }
-      } catch (error) {
-        console.error('❌ Backend error:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    loadProducts();
+    if (!localStorage.getItem('token')) return;
+    getMe()
+      .then(setUser)
+      .catch(() => {
+        localStorage.removeItem('token');
+        setUser(null);
+      });
   }, []);
 
   // Fetch listings/best-price/trend data whenever a product is selected
   useEffect(() => {
     if (selectedProductId === null) {
+      setDetailProduct(null);
+      setDetailError(null);
       setDetailListings([]);
       setDetailBestPrice(undefined);
       setDetailTrends([]);
@@ -631,16 +629,20 @@ export default function App() {
 
     let cancelled = false;
     setDetailLoading(true);
+    setDetailError(null);
 
     getProductDetailData(selectedProductId)
       .then((data) => {
         if (cancelled) return;
+        setDetailProduct(data.product);
         setDetailListings(data.listings);
         setDetailBestPrice(data.bestPrice);
         setDetailTrends(data.priceTrends);
       })
-      .catch(() => {
+      .catch((err: { status?: number }) => {
         if (!cancelled) {
+          setDetailProduct(null);
+          setDetailError(err?.status === 404 ? 'This product no longer exists.' : 'Could not load this product. Please try again.');
           setDetailListings([]);
           setDetailBestPrice(undefined);
           setDetailTrends([]);
@@ -680,7 +682,7 @@ export default function App() {
       localStorage.setItem('token', data.access_token);
       clearAllCache(); // cached responses (history, stats) belonged to the previous session
 
-      setIsLoggedIn(true);
+      setUser({ user_id: data.user_id, full_name: data.full_name, email: data.email, is_admin: data.is_admin === true });
       setActiveTab('dashboard');
       setShowLoginModal(false);
 
@@ -714,11 +716,12 @@ export default function App() {
     }
   };
 
-  // Re-runs a past search term / keyword by jumping into Compare,
-  // where the real search input lives (matches CompareView's filter).
+  // Dashboard search, chips and "Search Again" in History all open Compare
+  // with the keyword in its search box, which runs GET /search.
   const handleKeywordSearch = (keyword: string) => {
+    setSelectedProductId(null);
+    setCompareSearch((prev) => ({ keyword, nonce: prev.nonce + 1 }));
     setActiveTab('compare');
-    showFeedback(`🔎 Searching for "${keyword}"…`);
   };
 
   const navigationTabs = [
@@ -791,7 +794,10 @@ export default function App() {
                 onClick={() => {
                   localStorage.removeItem('token');
                   clearAllCache();
-                  setIsLoggedIn(false);
+                  resetCompareSearch();
+                  setUser(null);
+                  // History needs a login, so don't leave the user on it.
+                  if (activeTab === 'history') setActiveTab('dashboard');
                 }}
                 className="px-5 py-2 rounded-xl bg-red-500 text-white"
               >
@@ -808,14 +814,21 @@ export default function App() {
         {selectedProductId !== null ? (
           detailLoading ? (
             <div className="py-20 text-center text-gray-400 text-sm">Loading product…</div>
+          ) : !detailProduct ? (
+            <div className="py-20 text-center space-y-4">
+              <p className="text-red-400 text-sm">{detailError ?? 'Product not found.'}</p>
+              <button onClick={() => setSelectedProductId(null)} className="px-4 py-2 rounded-xl border border-violet-500/30 text-violet-300 text-sm">
+                Back
+              </button>
+            </div>
           ) : (
             <ProductDetailView
-              product={products.find((p) => p.id === selectedProductId) || products[0]}
+              key={detailProduct.id}
+              product={detailProduct}
               listings={detailListings}
               bestPrice={detailBestPrice}
               priceTrends={detailTrends}
               onBack={() => setSelectedProductId(null)}
-              onSetAlertFeedback={showFeedback}
             />
           )
         ) : (
@@ -824,19 +837,31 @@ export default function App() {
               <DashboardView
                 onSelectProduct={(id) => setSelectedProductId(id)}
                 onSearch={handleKeywordSearch}
+                onBrowseAll={() => setActiveTab('compare')}
               />
             )}
 
             {activeTab === 'compare' && (
               <CompareView
                 onSelectProduct={(id) => setSelectedProductId(id)}
+                initialQuery={compareSearch.keyword}
+                queryNonce={compareSearch.nonce}
+                isAdmin={user?.is_admin === true}
+                isLoggedIn={isLoggedIn}
               />
             )}
 
             {activeTab === 'history' && (
-              <HistoryView
-                onSearch={handleKeywordSearch}
-              />
+              isLoggedIn ? (
+                <HistoryView onSearch={handleKeywordSearch} />
+              ) : (
+                <div className="py-20 text-center space-y-4">
+                  <p className="text-gray-300 text-sm">Log in to see your search history.</p>
+                  <button onClick={() => setShowLoginModal(true)} className="px-6 py-3 rounded-xl bg-gradient-to-r from-violet-600 to-purple-500 text-white font-bold">
+                    Login
+                  </button>
+                </div>
+              )
             )}
 
             {activeTab === 'trends' && (

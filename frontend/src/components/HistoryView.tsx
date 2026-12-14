@@ -1,6 +1,7 @@
  import React, { useState, useEffect, useMemo } from 'react';
 import { SearchHistoryItem } from '../types';
 import { getSearchHistory, deleteSearchHistoryItem } from '../services/historyServices';
+import { formatDateTime } from '../utils/format';
 
 interface HistoryViewProps {
   onSearch: (term: string) => void; // re-run a past search
@@ -47,15 +48,7 @@ export default function HistoryView({ onSearch }: HistoryViewProps) {
     }
   };
 
-  const formatTimestamp = (iso: string) => {
-    const date = new Date(iso);
-    return date.toLocaleString('en-IN', {
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  };
+  const formatTimestamp = (iso: string | null) => formatDateTime(iso) ?? '—';
 
   // Most frequently searched term, for the "Popular" stat
   const mostPopular = useMemo(() => {

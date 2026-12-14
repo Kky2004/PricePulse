@@ -13,9 +13,31 @@ export function getProducts(): Promise<Product[]> {
   return fetchJson<Product[]>('/products');
 }
 
-/** All listings across all products/platforms in one call. */
-export function getAllListings(): Promise<ProductListing[]> {
-  return fetchJson<ProductListing[]>('/listings');
+const LISTINGS_PAGE_SIZE = 100;
+const MAX_LISTING_PAGES = 200; // safety stop: 20,000 listings
+
+/**
+ * Every listing, fetched page by page (GET /listings?skip=&limit=, ordered by
+ * id) until a page comes back short. The server caps one page, so no single
+ * request has to return everything.
+ */
+export async function getAllListings(): Promise<ProductListing[]> {
+  const byId = new Map<number, ProductListing>();
+  for (let page = 0; page < MAX_LISTING_PAGES; page++) {
+    const skip = page * LISTINGS_PAGE_SIZE;
+    const batch = await fetchJson<ProductListing[]>(`/listings?skip=${skip}&limit=${LISTINGS_PAGE_SIZE}`);
+    // Keyed by id: if a listing is deleted between pages, the next page shifts
+    // by one and could repeat a row.
+    for (const listing of batch) byId.set(listing.id, listing);
+    if (batch.length < LISTINGS_PAGE_SIZE) break;
+  }
+  return [...byId.values()];
+}
+
+function invalidateListingPages() {
+  for (let page = 0; page < MAX_LISTING_PAGES; page++) {
+    invalidateCache(`${API_BASE}/listings?skip=${page * LISTINGS_PAGE_SIZE}&limit=${LISTINGS_PAGE_SIZE}`);
+  }
 }
 
 /**
@@ -60,7 +82,7 @@ export async function getCompareData(): Promise<{
 }
 
 /**
- * Creates a new product to track. Maps the modal's simple form fields
+ * Admin only (the server returns 403 otherwise). Creates a new product to track. Maps the modal's simple form fields
  * (name, currentPrice, category, store) onto:
  *   POST /products        -> creates the Product record
  *   POST /listings        -> creates its first platform listing/price
@@ -70,6 +92,7 @@ export async function getCompareData(): Promise<{
  */
 export async function createCustomTrack(data: {
   name: string;
+  brand: string;
   currentPrice: number;
   category: string;
   store: string;
@@ -79,7 +102,7 @@ export async function createCustomTrack(data: {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       title: data.name,
-      brand: 'Custom',
+      brand: data.brand,
       category: data.category,
     }),
   });
@@ -91,12 +114,12 @@ export async function createCustomTrack(data: {
       product_id: product.id,
       platform: data.store,
       price: data.currentPrice,
-      stock_status: 'In Stock',
     }),
   });
 
   invalidateCache(`${API_BASE}/products`);
-  invalidateCache(`${API_BASE}/listings`);
+  invalidateCache(`${API_BASE}/products/with-best-prices`);
+  invalidateListingPages();
 
   return { product, listing };
 }

@@ -2,7 +2,7 @@ import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
 import { prisma } from "../src/db.js";
-import { loggedInUser, resetData, seedCatalogue } from "./helpers/fixtures.js";
+import { loggedInAdmin, loggedInUser, resetData, seedCatalogue } from "./helpers/fixtures.js";
 
 const app = createApp();
 let cat: Awaited<ReturnType<typeof seedCatalogue>>;
@@ -11,7 +11,7 @@ let auth: Record<string, string>;
 beforeEach(async () => {
   await resetData();
   cat = await seedCatalogue();
-  ({ auth } = await loggedInUser(app));
+  ({ auth } = await loggedInAdmin(app));
 });
 afterAll(() => prisma.$disconnect());
 

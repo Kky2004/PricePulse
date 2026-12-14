@@ -1,20 +1,51 @@
+import { handleImageError } from '../utils/imgutils';
 import React, { useState, useEffect, useMemo } from 'react';
-import { Product, ProductListing, BestPrice } from '../types';
+import { Product, ProductListing, BestPrice, SearchResult } from '../types';
 import { getCompareData, createCustomTrack } from '../services/compareService';
 import { getDashboardStats, DashboardDeal } from '../services/dashboardService';
+import { searchProducts } from '../services/searchService';
+import { ApiError } from '../services/Apicache';
+import { formatPrice, joinMeta } from '../utils/format';
 
 interface CompareViewProps {
   onSelectProduct: (productId: number) => void;
+  /** Keyword passed in from the dashboard or history; searched on arrival. */
+  initialQuery?: string;
+  /** Changes on every hand-off, so the same keyword can be searched again. */
+  queryNonce?: number;
+  /** Shows the "add product" button. The server checks this again. */
+  isAdmin?: boolean;
+  isLoggedIn?: boolean;
 }
 
-export default function CompareView({ onSelectProduct }: CompareViewProps) {
-  const handleImageError = (
-  e: React.SyntheticEvent<HTMLImageElement, Event>
-) => {
-  e.currentTarget.onerror = null;
-  e.currentTarget.src =
-    "https://www.galaxus.at/Files/7/5/5/9/2/6/7/2/Swift-X-14-SFX14-72G-05_high.png";
-};
+type SearchState =
+  | { status: 'idle' }
+  | { status: 'loading'; query: string }
+  | { status: 'done'; query: string; results: SearchResult[] }
+  | { status: 'error'; query: string; message: string };
+
+// Kept outside the component so they survive CompareView unmounting while a
+// product page is open. Coming back shows the same results without searching
+// again, and since every logged-in search is saved to history, without saving
+// it twice. handledNonce also stops React StrictMode's double effect run in
+// development from sending the hand-off search twice.
+let lastQuery = '';
+let lastSearch: SearchState = { status: 'idle' };
+let handledNonce = 0;
+
+/** Forget the last search, e.g. on logout so the next user starts clean. */
+export function resetCompareSearch() {
+  lastQuery = '';
+  lastSearch = { status: 'idle' };
+}
+
+export default function CompareView({
+  onSelectProduct,
+  initialQuery = '',
+  queryNonce = 0,
+  isAdmin = false,
+  isLoggedIn = false,
+}: CompareViewProps) {
 
   const [products, setProducts] = useState<Product[]>([]);
   const [listings, setListings] = useState<ProductListing[]>([]);
@@ -23,9 +54,15 @@ export default function CompareView({ onSelectProduct }: CompareViewProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(lastQuery);
+  const [search, setSearch] = useState<SearchState>(lastSearch);
+  useEffect(() => {
+    lastQuery = query;
+    lastSearch = search;
+  }, [query, search]);
   const [showAddModal, setShowAddModal] = useState(false);
   const [newProductName, setNewProductName] = useState('');
+  const [newProductBrand, setNewProductBrand] = useState('');
   const [newProductPrice, setNewProductPrice] = useState('');
   const [newProductCategory, setNewProductCategory] = useState('Electronics');
   const [newProductStore, setNewProductStore] = useState('Amazon');
@@ -58,24 +95,40 @@ export default function CompareView({ onSelectProduct }: CompareViewProps) {
     loadData();
   }, []);
 
+  // Each search is tagged so a slow earlier response can't overwrite a newer one.
+  const latestSearch = React.useRef(0);
+  async function runSearch(raw: string) {
+    const q = raw.trim();
+    if (!q) {
+      setSearch({ status: 'idle' });
+      return;
+    }
+    const ticket = ++latestSearch.current;
+    setSearch({ status: 'loading', query: q });
+    try {
+      const results = await searchProducts(q);
+      if (ticket === latestSearch.current) setSearch({ status: 'done', query: q, results });
+    } catch (err: any) {
+      if (ticket !== latestSearch.current) return;
+      const detail = err?.response?.data?.detail;
+      setSearch({ status: 'error', query: q, message: typeof detail === 'string' ? detail : 'Search failed. Please try again.' });
+    }
+  }
+
+  // A keyword handed over from the dashboard or history: fill the box and search.
+  useEffect(() => {
+    if (!initialQuery.trim() || queryNonce === handledNonce) return;
+    handledNonce = queryNonce;
+    setQuery(initialQuery);
+    runSearch(initialQuery);
+  }, [queryNonce]);
+
   // Helper: get best price entry for a product
   const getBestPrice = (productId: number): BestPrice | undefined =>
     bestPrices?.find((b) => b.product_id === productId);
   // Helper: get all listings for a product
   const getListings = (productId: number): ProductListing[] =>
     (listings ?? []).filter((l) => l.product_id === productId);
-
-  // Filter products based on search query
-  const filteredProducts = useMemo(() => {
-    if (!query) return products;
-    const q = query.toLowerCase();
-    return products.filter(
-      (p) =>
-        p.title.toLowerCase().includes(q) ||
-        p.brand.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q)
-    );
-  }, [products, query]);
 
   // Featured product: prefer the dashboard's actual top deal (biggest
   // cross-platform savings) over an arbitrary "first product with a price".
@@ -97,23 +150,31 @@ export default function CompareView({ onSelectProduct }: CompareViewProps) {
 
   const handleCreateCustomTrack = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newProductName || !newProductPrice) return;
+    if (!newProductName.trim() || !newProductBrand.trim() || !newProductPrice) return;
 
     setSubmitting(true);
     setSubmitError(null);
     try {
       await createCustomTrack({
         name: newProductName,
+        brand: newProductBrand.trim(),
         currentPrice: parseFloat(newProductPrice) || 0,
         category: newProductCategory,
         store: newProductStore,
       });
       setNewProductName('');
+      setNewProductBrand('');
       setNewProductPrice('');
       setShowAddModal(false);
       await loadData(); // refresh so the new product shows up immediately
     } catch (err) {
-      setSubmitError('Could not save this product. Please try again.');
+      setSubmitError(
+        err instanceof ApiError && err.status === 403
+          ? 'Only admins can add products.'
+          : err instanceof ApiError && err.detail
+            ? err.detail
+            : 'Could not save this product. Please try again.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -147,54 +208,80 @@ export default function CompareView({ onSelectProduct }: CompareViewProps) {
           </p>
         </div>
 
-        <div className="relative flex items-center">
-          {/* <div className="absolute left-4 text-outline select-none">
+        <form
+          className="relative flex items-center"
+          onSubmit={(e) => {
+            e.preventDefault();
+            runSearch(query);
+          }}
+        >
+          <div className="absolute left-4 text-violet-400 select-none pointer-events-none">
             <span className="material-symbols-outlined">search</span>
           </div>
           <input
-            className="w-full bg-white border border-outline-variant/30 rounded-xl py-3.5 pl-12 pr-28 text-sm focus:ring-2 focus:ring-primary/20 transition-all outline-none"
-            placeholder="Search products..."
+            className="w-full bg-[#161B22] border border-violet-500/20 text-white placeholder:text-gray-400 rounded-xl py-3.5 pl-12 pr-28 text-sm focus:ring-2 focus:ring-violet-500/30 transition-all outline-none"
+            placeholder="Search products or brands..."
+            aria-label="Search products"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            type="text"
+            maxLength={200}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              if (!e.target.value.trim()) setSearch({ status: 'idle' });
+            }}
+            type="search"
           />
-          <div className="absolute right-2 flex items-center gap-1.5">
-            <button
-              onClick={() => {
-                if (products.length === 0) return;
-                const random = products[Math.floor(Math.random() * products.length)];
-                setQuery(random.title);
-              }}
-              className="p-1 px-2.5 text-[11px] font-sans font-extrabold text-primary bg-primary/10 rounded-lg hover:bg-primary/20"
-            >
-              Surprise Me
-            </button>
-          </div> */}
-        </div>
+          <button
+            type="submit"
+            className="absolute right-2 px-4 py-2 rounded-lg bg-gradient-to-r from-violet-600 to-purple-700 text-white text-xs font-bold"
+          >
+            Search
+          </button>
+        </form>
+        {isLoggedIn && <p className="text-[11px] text-gray-400 px-1">Searches are saved to your history.</p>}
 
-        {query && (
-          <div className="bg-white p-2 rounded-xl shadow-sm border border-outline-variant/20 max-h-48 overflow-y-auto divide-y divide-custom-bg text-xs">
-            {filteredProducts.length === 0 ? (
-              <div className="p-3 text-center text-on-surface-variant">No matching products found</div>
-            ) : (
-              filteredProducts.map((p) => {
-                const best = getBestPrice(p.id);
-                return (
-                  <div
-                    key={p.id}
-                    onClick={() => onSelectProduct(p.id)}
-                    className="p-3 hover:bg-custom-bg transition-colors cursor-pointer flex justify-between items-center"
-                  >
-                    <span className="font-bold text-on-surface">{p.title}</span>
-                    {best && (
-                      <span className="text-primary font-black">
-                        ₹{best.price.toFixed(2)}
+        {search.status === 'loading' && (
+          <div className="p-3 text-center text-xs text-gray-400">Searching for “{search.query}”…</div>
+        )}
+        {search.status === 'error' && (
+          <div className="p-3 text-center text-xs text-red-400">{search.message}</div>
+        )}
+        {search.status === 'done' && (
+          <div className="bg-white p-2 rounded-xl shadow-sm border border-outline-variant/20 max-h-96 overflow-y-auto divide-y divide-custom-bg text-xs">
+            <div className="px-3 py-2 text-[11px] text-on-surface-variant">
+              {search.results.length === 0
+                ? `No products match “${search.query}”.`
+                : `${search.results.length} result${search.results.length === 1 ? '' : 's'} for “${search.query}”`}
+            </div>
+            {search.results.map((r) => {
+              const cheapest = r.prices.reduce<SearchResult['prices'][number] | null>(
+                (best, p) => (!best || p.price < best.price ? p : best),
+                null
+              );
+              const meta = joinMeta(r.brand, r.category);
+              return (
+                <button
+                  type="button"
+                  key={r.product_id}
+                  onClick={() => onSelectProduct(r.product_id)}
+                  className="w-full text-left p-3 hover:bg-custom-bg transition-colors cursor-pointer flex justify-between items-center gap-3"
+                >
+                  <span className="min-w-0">
+                    <span className="block font-bold text-on-surface truncate">{r.title}</span>
+                    {meta && <span className="block text-[11px] text-on-surface-variant">{meta}</span>}
+                  </span>
+                  {cheapest ? (
+                    <span className="text-right shrink-0">
+                      <span className="block text-primary font-black">{formatPrice(cheapest.price)}</span>
+                      <span className="block text-[10px] text-on-surface-variant">
+                        {r.prices.length > 1 ? `lowest of ${r.prices.length} stores · ` : ''}{cheapest.platform}
                       </span>
-                    )}
-                  </div>
-                );
-              })
-            )}
+                    </span>
+                  ) : (
+                    <span className="text-[10px] text-on-surface-variant shrink-0">No prices yet</span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         )}
       </section>
@@ -216,29 +303,31 @@ export default function CompareView({ onSelectProduct }: CompareViewProps) {
 
           <div className="flex gap-4 items-center">
             <div className="w-24 h-24 bg-custom-bg rounded-lg p-1.5 flex items-center justify-center border border-outline-variant/5">
-              <img
+              {featuredProduct.image_url && <img
                 alt={featuredProduct.title}
                 className="max-w-full max-h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-300"
-                src={featuredProduct.image_url ?? ''}
+                src={featuredProduct.image_url}
                 onError={handleImageError}
-              />
+              />}
             </div>
             <div className="flex-1 min-w-0">
-              <span className="text-[10px] font-extrabold text-secondary uppercase tracking-widest leading-none">
-                {featuredProduct.category}
-              </span>
+              {featuredProduct.category && (
+                <span className="text-[10px] font-extrabold text-secondary uppercase tracking-widest leading-none">
+                  {featuredProduct.category}
+                </span>
+              )}
               <h3 className="text-sm font-black text-on-surface truncate mt-1">
                 {featuredProduct.title}
               </h3>
-              {featuredListings[0] && (
+              {featuredListings[0]?.rating != null && (
                 <div className="flex items-center gap-1 mt-1 text-xs">
                   <span className="material-symbols-outlined text-amber-500 text-[14px]">star</span>
-                  <span className="font-extrabold">
-                    {featuredListings[0].rating ?? '—'}
-                  </span>
-                  <span className="text-on-surface-variant text-[11px]">
-                    ({featuredListings[0].reviews_count ?? 0} reviews)
-                  </span>
+                  <span className="font-extrabold">{featuredListings[0].rating}</span>
+                  {featuredListings[0].reviews_count != null && (
+                    <span className="text-on-surface-variant text-[11px]">
+                      ({featuredListings[0].reviews_count.toLocaleString('en-IN')} reviews)
+                    </span>
+                  )}
                 </div>
               )}
               {topDeal && topDeal.product_id === featuredProduct.id && (
@@ -332,12 +421,12 @@ export default function CompareView({ onSelectProduct }: CompareViewProps) {
                 className="bg-white p-3 rounded-xl shadow-sm border border-outline-variant/10 cursor-pointer hover:border-primary transition-all flex flex-col justify-between group"
               >
                 <div className="relative aspect-video rounded-lg overflow-hidden bg-custom-bg p-1 flex items-center justify-center border border-outline-variant/5">
-                  <img
+                  {item.image_url && <img
                     className="max-h-full max-w-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform"
-                    src={item.image_url ?? ''}
+                    src={item.image_url}
                     alt={item.title}
                     onError={handleImageError}
-                  />
+                  />}
                 </div>
                 <div className="mt-2 space-y-1">
                   <h4 className="text-xs font-bold text-on-surface truncate">{item.title}</h4>
@@ -368,7 +457,8 @@ export default function CompareView({ onSelectProduct }: CompareViewProps) {
         </div>
       </section>
 
-      {/* FAB */}
+      {/* FAB: admins only. Everyone else can't create products (server returns 403). */}
+      {isAdmin && (
       <div className="fixed bottom-20 right-4 z-40">
         <button
           onClick={() => setShowAddModal(true)}
@@ -378,9 +468,10 @@ export default function CompareView({ onSelectProduct }: CompareViewProps) {
           <span className="material-symbols-outlined text-2xl font-black">add</span>
         </button>
       </div>
+      )}
 
       {/* Add Modal */}
-      {showAddModal && (
+      {isAdmin && showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="bg-white rounded-xl p-6 w-full max-w-sm space-y-4 shadow-xl border border-outline-variant/10">
             <div className="flex justify-between items-center">
@@ -410,11 +501,28 @@ export default function CompareView({ onSelectProduct }: CompareViewProps) {
 
               <div className="space-y-1">
                 <label className="text-[11px] font-bold text-on-surface-variant uppercase">
-                  Target / Current Price (₹)
+                  Brand
+                </label>
+                <input
+                  type="text"
+                  required
+                  maxLength={255}
+                  className="w-full bg-custom-bg border border-outline-variant/40 rounded-lg p-2.5 text-xs outline-none focus:border-primary"
+                  placeholder="e.g. Nintendo"
+                  value={newProductBrand}
+                  onChange={(e) => setNewProductBrand(e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[11px] font-bold text-on-surface-variant uppercase">
+                  Current Price (₹)
                 </label>
                 <input
                   type="number"
                   required
+                  min="0.01"
+                  step="0.01"
                   className="w-full bg-custom-bg border border-outline-variant/40 rounded-lg p-2.5 text-xs outline-none focus:border-primary"
                   placeholder="e.g. 29999"
                   value={newProductPrice}

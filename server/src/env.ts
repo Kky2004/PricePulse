@@ -32,6 +32,13 @@ const EnvSchema = z.object({
 
   // Exact origins allowed to call the API from a browser, comma-separated.
   CORS_ORIGINS: csv,
+
+  // Users (users.id UUIDs, comma-separated) allowed to change the catalogue:
+  // create products, create/update/delete listings, record prices. Empty means
+  // nobody can, which is the safe default.
+  ADMIN_USER_IDS: csv.pipe(z.array(z.uuid({ error: "ADMIN_USER_IDS must be user UUIDs" }))).transform(
+    (ids) => new Set(ids.map((id) => id.toLowerCase())),
+  ),
 });
 
 const parsed = EnvSchema.safeParse(process.env);

@@ -4,8 +4,11 @@ Replaces the FastAPI backend in `../backend`, against the **same** Supabase
 database. Stack: TypeScript, Express 5, Prisma 7 (`pg` adapter), zod,
 bcryptjs, jsonwebtoken, Vitest + Supertest.
 
-Status: step 4 of the migration. Every route the frontend uses is ported
-(tests/frontendContract.test.ts). Next: step 5, pointing the frontend at it.
+Status: step 5 of the migration. Every route the frontend uses is ported
+(tests/frontendContract.test.ts) and the frontend has been run against it
+locally. Catalogue writes (POST /products, POST/PUT/DELETE /listings,
+POST /price-history) are admin-only: users listed in `ADMIN_USER_IDS`. Others
+get 403. Search history stays per user, admins included.
 On start the server checks the database has sql/001 and sql/003 applied, and
 exits if not. Not ported (unused by the frontend): /test-db, /best-deal.
 
@@ -18,6 +21,28 @@ npm install                 # also needed after pulling: runs nothing against th
 npm run prisma:generate     # builds the client from prisma/schema.prisma; no DB connection
 npm run dev
 ```
+
+### Running the whole app locally on fake data
+
+With the throwaway Postgres below running, create a `pricepulse_dev` database
+with the live schema and fill it with fake demo data. `seed:dev` wipes it first
+and refuses anything but a localhost database named `*_dev`.
+
+```powershell
+$psql = "C:\Program Files\PostgreSQL\18\bin\psql.exe"
+& $psql -h localhost -p 55432 -U postgres -c "CREATE DATABASE pricepulse_dev"
+foreach ($f in "tests\sql\baseline_live_schema.sql", "sql\001_slug_and_search_history_user.sql", "sql\003_products_id_integer.sql") {
+  & $psql -X -v ON_ERROR_STOP=1 -h localhost -p 55432 -U postgres -d pricepulse_dev -f $f
+}
+# .env: DATABASE_URL=postgresql://postgres@localhost:55432/pricepulse_dev
+#       ADMIN_USER_IDS=00000000-0000-4000-8000-00000000a001 (the demo admin)
+npm run seed:dev
+npm run dev                          # API on :8000
+```
+
+Then in `frontend/`: `VITE_API_BASE_URL=http://localhost:8000` in `.env.local`,
+and `npm run dev` (port 3000). The demo logins are listed at the top of
+`scripts/seed-dev.ts`.
 
 ## Tests (disposable local Postgres only)
 
@@ -94,7 +119,9 @@ Do this at a quiet time; logins fail for the few minutes between steps 6 and 8.
 
 5. Deploy the Express server as its own Render service (env from
    `.env.example`, a **new** `JWT_SECRET_KEY`). It refuses to start unless
-   001 and 003 have been applied. Check `GET /` responds.
+   001 and 003 have been applied. Check `GET /` responds. Set
+   `ADMIN_USER_IDS` to your own `users.id` (`select id from users where
+   email = '...'`); left empty, nobody can add products or prices.
 6. Redeploy the frontend with `VITE_API_BASE_URL` set to the Express URL.
 7. Suspend the old FastAPI service, so nothing writes plain-text passwords any more.
 8. Hash the passwords, with `$env:DATABASE_URL` set to the live database in this shell only:

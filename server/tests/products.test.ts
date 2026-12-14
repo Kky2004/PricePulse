@@ -2,7 +2,7 @@ import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
 import { prisma } from "../src/db.js";
-import { loggedInUser, resetData, seedCatalogue } from "./helpers/fixtures.js";
+import { loggedInAdmin, loggedInUser, resetData, seedCatalogue } from "./helpers/fixtures.js";
 
 const app = createApp();
 let cat: Awaited<ReturnType<typeof seedCatalogue>>;
@@ -102,7 +102,7 @@ describe("POST /products", () => {
   });
 
   it("creates a product with id, a unique slug and today's date", async () => {
-    const { auth } = await loggedInUser(app);
+    const { auth } = await loggedInAdmin(app);
     const first = await request(app).post("/products").set(auth).send(body).expect(200);
     const today = new Date().toISOString().slice(0, 10);
     expect(first.body).toEqual({
@@ -117,7 +117,7 @@ describe("POST /products", () => {
   });
 
   it("treats empty optional fields as absent and uses a given slug", async () => {
-    const { auth } = await loggedInUser(app);
+    const { auth } = await loggedInAdmin(app);
     const res = await request(app)
       .post("/products").set(auth)
       .send({ ...body, image_url: "", description: "  ", slug: "my-phone" })
@@ -131,7 +131,7 @@ describe("POST /products", () => {
     ["javascript: image URL", { ...body, image_url: "javascript:alert(1)" }, /image_url/],
     ["bad slug", { ...body, slug: "Not A Slug" }, /slug/],
   ])("422 for %s", async (_n, bad, pattern) => {
-    const { auth } = await loggedInUser(app);
+    const { auth } = await loggedInAdmin(app);
     const res = await request(app).post("/products").set(auth).send(bad).expect(422);
     expect(res.body.detail).toMatch(pattern);
   });

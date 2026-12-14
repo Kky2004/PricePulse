@@ -26,3 +26,6 @@ Thumbs.db
 *.dump
 *.backup
 *.sql.gz
+
+# Local UI test screenshots
+test-screenshots/

@@ -11,7 +11,7 @@ import {
   passwordByteLength,
   verifyPassword,
 } from "../lib/password.js";
-import { currentUser, requireUser } from "../middleware/auth.js";
+import { currentUser, isAdmin, requireUser } from "../middleware/auth.js";
 import { parseOr422 } from "../middleware/validate.js";
 
 const SignupSchema = z.object({
@@ -82,10 +82,12 @@ authRouter.post("/login", async (req, res) => {
     user_id: user.id,
     full_name: user.full_name,
     email: user.email,
+    // Lets the frontend hide admin-only controls. The server still checks.
+    is_admin: isAdmin(user),
   });
 });
 
 authRouter.get("/me", requireUser, (req, res) => {
   const user = currentUser(req);
-  res.json({ user_id: user.id, full_name: user.full_name, email: user.email });
+  res.json({ user_id: user.id, full_name: user.full_name, email: user.email, is_admin: isAdmin(user) });
 });

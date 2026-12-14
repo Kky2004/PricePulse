@@ -4,6 +4,13 @@ import { authHeaders } from '../api/authToken';
 
 const cache = new Map<string, Promise<any>>();
 
+/** A failed request: the HTTP status and the server's {detail} message, if any. */
+export class ApiError extends Error {
+  constructor(public status: number, public detail: string | null, url: string) {
+    super(detail ?? `Request failed: ${url} (${status})`);
+  }
+}
+
 
 export async function cachedFetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   // Only cache simple GETs. Anything with a body (POST/PUT/DELETE) always
@@ -15,11 +22,12 @@ export async function cachedFetchJson<T>(url: string, options?: RequestInit): Pr
   }
 
   const headers = { ...authHeaders(), ...(options?.headers as Record<string, string> | undefined) };
-  const promise = fetch(url, { ...options, headers }).then((res) => {
+  const promise = fetch(url, { ...options, headers }).then(async (res) => {
     if (!res.ok) {
-      throw new Error(`Request failed: ${url} (${res.status})`);
+      const body = await res.json().catch(() => null);
+      throw new ApiError(res.status, typeof body?.detail === 'string' ? body.detail : null, url);
     }
-    return res.json();
+    return res.status === 204 ? undefined : res.json();
   });
 
   if (isGet) {

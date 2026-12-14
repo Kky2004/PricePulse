@@ -75,6 +75,7 @@ describe("login", () => {
       user_id: userId,
       full_name: "Test User",
       email,
+      is_admin: false,
     });
     const decoded = jwt.verify(res.body.access_token, SECRET, { algorithms: ["HS256"] }) as jwt.JwtPayload;
     expect(decoded).toMatchObject({ user_id: userId, email });
@@ -140,7 +141,7 @@ describe("GET /auth/me and token checks", () => {
     const token = (await login(email, password)).body.access_token;
     const res = await me(`Bearer ${token}`);
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ user_id: userId, full_name: "Test User", email });
+    expect(res.body).toEqual({ user_id: userId, full_name: "Test User", email, is_admin: false });
   });
 
   it("accepts a token issued by the old Python backend", async () => {

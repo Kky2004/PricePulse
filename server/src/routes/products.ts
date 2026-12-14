@@ -6,7 +6,7 @@ import { HttpError, notFound } from "../lib/httpError.js";
 import { parseId } from "../lib/params.js";
 import { bestPriceOut, listingOut, productOut } from "../lib/serialize.js";
 import { SLUG_PATTERN, firstFreeSlug, slugify } from "../lib/slug.js";
-import { requireUser } from "../middleware/auth.js";
+import { requireAdmin } from "../middleware/auth.js";
 import { parseOr422 } from "../middleware/validate.js";
 
 export const productsRouter = Router();
@@ -79,7 +79,7 @@ productsRouter.get("/with-best-prices", async (_req, res) => {
   );
 });
 
-productsRouter.post("/", requireUser, async (req, res) => {
+productsRouter.post("/", requireAdmin, async (req, res) => {
   const body = parseOr422(ProductCreateSchema, req.body);
   const base = body.slug ?? slugify(body.title);
 

@@ -55,3 +55,20 @@ export async function seedCatalogue() {
     data: { product_id: iphone.id, platform: "Amazon", price: 79999, stock_status: "Out of Stock", recorded_at: null } });
   return { pixel, iphone, lonely, pixelAmazonOld, pixelAmazonNew, pixelFlipkart, iphoneAmazon };
 }
+
+export const ADMIN_ID = "00000000-0000-4000-8000-0000000000ad"; // listed in ADMIN_USER_IDS by setupEnv
+
+/** Create (if needed) and log in the admin user listed in ADMIN_USER_IDS. */
+export async function loggedInAdmin(app: import("express").Express) {
+  const { default: request } = await import("supertest");
+  const { hashPassword } = await import("../../src/lib/password.js");
+  const email = "admin@example.com";
+  const password = "admin-pass-123";
+  await prisma.user.upsert({
+    where: { id: ADMIN_ID },
+    update: {},
+    create: { id: ADMIN_ID, full_name: "Admin", email, password_hash: await hashPassword(password) },
+  });
+  const res = await request(app).post("/auth/login").send({ email, password }).expect(200);
+  return { userId: ADMIN_ID, auth: { Authorization: `Bearer ${res.body.access_token}` } };
+}

@@ -5,7 +5,7 @@ import { prisma } from "../db.js";
 import { notFound } from "../lib/httpError.js";
 import { requireId } from "../lib/params.js";
 import { priceHistoryOut, pricePointOut } from "../lib/serialize.js";
-import { requireUser } from "../middleware/auth.js";
+import { requireAdmin } from "../middleware/auth.js";
 import { parseOr422 } from "../middleware/validate.js";
 
 export const pricesRouter = Router();
@@ -19,7 +19,7 @@ const PricePointBody = z.object({
 const pointsOrder = [{ recorded_at: { sort: "asc" as const, nulls: "last" as const } }, { id: "asc" as const }];
 
 /** Record a price for a listing and make it the listing's current price, in one transaction. */
-pricesRouter.post("/price-history", requireUser, async (req, res) => {
+pricesRouter.post("/price-history", requireAdmin, async (req, res) => {
   const body = parseOr422(PricePointBody, req.body);
   const point = await prisma.$transaction(async (tx) => {
     const listing = await tx.productListing.findUnique({ where: { id: body.product_listing_id }, select: { id: true } });

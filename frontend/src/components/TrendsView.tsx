@@ -1,3 +1,5 @@
+import { handleImageError } from '../utils/imgutils';
+import { joinMeta } from '../utils/format';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Product, PriceTrend, BestPrice, PricePoint } from '../types';
 import CompactChart from './CompactChart';
@@ -51,10 +53,6 @@ function pctChange(points: PricePoint[]): number {
 }
 
 export default function TrendsView({ onSelectProduct }: TrendsViewProps) {
-  const handleImageError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
-    e.currentTarget.src =
-      'https://images.unsplash.com/photo-1531403009284-440f080d1e12?w=150&q=80';
-  };
 
   const [products, setProducts] = useState<Product[]>([]);
   const [priceTrends, setPriceTrends] = useState<PriceTrend[]>([]);
@@ -218,14 +216,14 @@ export default function TrendsView({ onSelectProduct }: TrendsViewProps) {
                 }`}
             >
               <div className="w-5 h-5 rounded overflow-hidden flex items-center justify-center p-0.5 bg-black">
-                <img
-                  src={p.image_url ?? ''}
+                {p.image_url && <img
+                  src={p.image_url}
                   className="object-contain"
                   alt=""
                   onError={handleImageError}
-                />
+                />}
               </div>
-              {p.brand}
+              {p.brand ?? p.title}
             </button>
           );
         })}
@@ -235,20 +233,22 @@ export default function TrendsView({ onSelectProduct }: TrendsViewProps) {
       <div className="flex items-center justify-between p-1">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center p-2 border border-outline-variant/20">
-            <img
+            {selectedProduct.image_url && <img
               alt={selectedProduct.title}
               className="w-full h-full object-contain"
-              src={selectedProduct.image_url ?? ''}
+              src={selectedProduct.image_url}
               onError={handleImageError}
-            />
+            />}
           </div>
           <div>
             <h3 className="text-[13px] font-bold text-white line-clamp-1">
               {selectedProduct.title}
             </h3>
-            <p className="text-[10px] font-medium text-on-surface-variant">
-              {selectedProduct.brand} • {selectedProduct.category}
-            </p>
+            {joinMeta(selectedProduct.brand, selectedProduct.category) && (
+              <p className="text-[10px] font-medium text-on-surface-variant">
+                {joinMeta(selectedProduct.brand, selectedProduct.category)}
+              </p>
+            )}
           </div>
         </div>
         <div className="text-right">
@@ -360,12 +360,12 @@ export default function TrendsView({ onSelectProduct }: TrendsViewProps) {
                     {moverChange < 0 ? '' : '+'}{moverChange}%
                   </span>
                   <div className="aspect-square w-full rounded-lg bg-custom-bg p-1.5 flex items-center justify-center overflow-hidden mb-2">
-                    <img
+                    {mover.image_url && <img
                       alt={mover.title}
                       className="max-h-full max-w-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform"
-                      src={mover.image_url ?? ''}
+                      src={mover.image_url}
                       onError={handleImageError}
-                    />
+                    />}
                   </div>
                   <div>
                     <p className="text-xs font-bold text-on-surface truncate">{mover.title}</p>

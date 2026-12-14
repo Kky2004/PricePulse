@@ -6,7 +6,7 @@ import { prisma } from "../db.js";
 import { notFound } from "../lib/httpError.js";
 import { requireId } from "../lib/params.js";
 import { bestPriceOut, listingOut, listingWithProductOut, priceHistoryOut } from "../lib/serialize.js";
-import { requireUser } from "../middleware/auth.js";
+import { requireAdmin } from "../middleware/auth.js";
 import { parseOr422 } from "../middleware/validate.js";
 
 export const listingsRouter = Router();
@@ -116,7 +116,7 @@ listingsRouter.get("/:listingId/price-history", async (req, res) => {
   res.json(points.map(priceHistoryOut));
 });
 
-listingsRouter.post("/", requireUser, async (req, res) => {
+listingsRouter.post("/", requireAdmin, async (req, res) => {
   const body = parseOr422(ListingBodySchema, req.body);
   await assertProductExists(body.product_id);
   const listing = await prisma.productListing.create({ data: toData(body) });
@@ -124,7 +124,7 @@ listingsRouter.post("/", requireUser, async (req, res) => {
 });
 
 /** Full replacement of a listing's fields, as in FastAPI. */
-listingsRouter.put("/:listingId", requireUser, async (req, res) => {
+listingsRouter.put("/:listingId", requireAdmin, async (req, res) => {
   const id = requireId(req.params.listingId, "listing_id");
   const body = parseOr422(ListingBodySchema, req.body);
   const existing = await prisma.productListing.findUnique({ where: { id }, select: { id: true } });
@@ -134,7 +134,7 @@ listingsRouter.put("/:listingId", requireUser, async (req, res) => {
   res.json(listingOut(listing));
 });
 
-listingsRouter.delete("/:listingId", requireUser, async (req, res) => {
+listingsRouter.delete("/:listingId", requireAdmin, async (req, res) => {
   const id = requireId(req.params.listingId, "listing_id");
   const { count } = await prisma.productListing.deleteMany({ where: { id } });
   if (count === 0) throw notFound("Listing not found");

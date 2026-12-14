@@ -1,12 +1,17 @@
 // services/productDetailService.ts
 
-import { ProductListing, BestPrice, PriceTrend } from '../types';
+import { Product, ProductListing, BestPrice, PriceTrend } from '../types';
 import { cachedFetchJson } from './Apicache';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
 async function fetchJson<T>(path: string): Promise<T> {
   return cachedFetchJson<T>(`${API_BASE}${path}`);
+}
+
+/** One product by id. */
+export function getProduct(productId: number): Promise<Product> {
+  return fetchJson<Product>(`/products/${productId}`);
 }
 
 /** All platform listings for one product, sorted cheapest-first by the backend. */
@@ -32,17 +37,20 @@ export function getPriceTrend(productId: number): Promise<PriceTrend[]> {
  * since the view's props are already optional for exactly this reason.
  */
 export async function getProductDetailData(productId: number): Promise<{
+  product: Product;
   listings: ProductListing[];
   bestPrice?: BestPrice;
   priceTrends: PriceTrend[];
 }> {
-  const [listingsResult, bestPriceResult, trendsResult] = await Promise.allSettled([
-    getProductListings(productId),
-    getBestPrice(productId),
-    getPriceTrend(productId),
+  // All four run in parallel. The product itself must load (a 404 rejects, and
+  // the page shows "not found"); the other three may legitimately be missing.
+  const [product, [listingsResult, bestPriceResult, trendsResult]] = await Promise.all([
+    getProduct(productId),
+    Promise.allSettled([getProductListings(productId), getBestPrice(productId), getPriceTrend(productId)] as const),
   ]);
 
   return {
+    product,
     listings: listingsResult.status === 'fulfilled' ? listingsResult.value : [],
     bestPrice: bestPriceResult.status === 'fulfilled' ? bestPriceResult.value : undefined,
     priceTrends: trendsResult.status === 'fulfilled' ? trendsResult.value : [],

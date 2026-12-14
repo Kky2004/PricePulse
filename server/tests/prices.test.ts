@@ -2,7 +2,7 @@ import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
 import { prisma } from "../src/db.js";
-import { loggedInUser, resetData, seedCatalogue } from "./helpers/fixtures.js";
+import { loggedInAdmin, loggedInUser, resetData, seedCatalogue } from "./helpers/fixtures.js";
 
 const app = createApp();
 let cat: Awaited<ReturnType<typeof seedCatalogue>>;
@@ -74,7 +74,7 @@ describe("POST /price-history", () => {
   });
 
   it("records the point and updates the listing's current price together", async () => {
-    const { auth } = await loggedInUser(app);
+    const { auth } = await loggedInAdmin(app);
     const res = await request(app).post("/price-history").set(auth)
       .send({ product_listing_id: cat.pixelFlipkart.id, price: 600 }).expect(201);
     expect(res.body).toEqual({
@@ -84,7 +84,7 @@ describe("POST /price-history", () => {
   });
 
   it("404s for a missing listing and writes nothing", async () => {
-    const { auth } = await loggedInUser(app);
+    const { auth } = await loggedInAdmin(app);
     const before = await prisma.priceHistory.count();
     const res = await request(app).post("/price-history").set(auth).send({ product_listing_id: 999999, price: 1 }).expect(404);
     expect(res.body).toEqual({ detail: "Listing 999999 not found" });

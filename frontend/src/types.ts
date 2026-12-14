@@ -72,11 +72,14 @@ export interface RecentEvent {
 export interface Product {
   id: number;
   title: string;
-  brand: string;
-  category: string;
-  description?: string;
-  image_url?: string;
-  created_at: string;
+  // brand, category, description, image_url and created_at can be null in the database.
+  brand: string | null;
+  category: string | null;
+  description?: string | null;
+  image_url?: string | null;
+  /** Date only, "YYYY-MM-DD" (a DATE column), or null. Format with formatDateOnly. */
+  created_at: string | null;
+  slug?: string | null;
 }
 
 export interface ProductListing {
@@ -84,12 +87,12 @@ export interface ProductListing {
   product_id: number;
   platform: string;          // "Amazon" | "Flipkart" | "Meesho"
   price: number;
-  rating?: number;
-  reviews_count?: number;
-  stock_status?: string;     // "In Stock" | "Out of Stock"
-  product_url?: string;
-  seller_name?: string;
-  recorded_at: string;
+  rating?: number | null;
+  reviews_count?: number | null;
+  stock_status?: string | null;     // "In Stock" | "Out of Stock"
+  product_url?: string | null;
+  seller_name?: string | null;
+  recorded_at: string | null;       // ISO 8601, UTC
 }
 
 export interface BestPrice {
@@ -97,9 +100,9 @@ export interface BestPrice {
   title: string;
   platform: string;
   price: number;
-  product_url?: string;
-  seller_name?: string;
-  stock_status?: string;
+  product_url?: string | null;
+  seller_name?: string | null;
+  stock_status?: string | null;
 }
 
 export interface SearchTrackItem {
@@ -146,14 +149,40 @@ export interface DashboardResponse {
 export interface SearchHistoryItem {
   id: number;
   product_name: string;
-  searched_at: string;
+  searched_at: string | null;
+}
+
+/** One row of GET /search: a product with its latest price per platform. */
+export interface SearchResult {
+  product_id: number;
+  title: string;
+  brand: string | null;
+  category: string | null;
+  slug: string | null;
+  image_url: string | null;
+  prices: {
+    platform: string;
+    price: number;
+    stock_status: string | null;
+    seller_name: string | null;
+    product_url: string | null;
+    recorded_at: string | null;
+  }[];
+}
+
+/** The logged-in user, from POST /auth/login or GET /auth/me. */
+export interface AuthUser {
+  user_id: string;
+  full_name: string;
+  email: string;
+  /** Hides admin-only controls. The server enforces it independently. */
+  is_admin: boolean;
 }
  
 
 
-export interface LoginResponse {
+export interface LoginResponse extends AuthUser {
   access_token: string;
-  full_name: string;
   token_type?: string;
 }
 

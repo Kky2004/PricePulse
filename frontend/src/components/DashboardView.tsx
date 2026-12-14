@@ -1,23 +1,18 @@
+import { handleImageError } from '../utils/imgutils';
 import React, { useState, useEffect } from 'react';
 import { ProductWithBestPrice, PriceTrend } from '../types';
 import CompactChart from './CompactChart';
 import { getProductsWithBestPrices, getDashboardStats, DashboardStats } from '../services/dashboardService';
 import { getPriceTrend, getLowestPriceTrendSeries } from '../services/priceService';
-import { getProductImage, handleImageError } from '../utils/imgutils'
+import { joinMeta } from '../utils/format';
 
 interface DashboardViewProps {
   onSelectProduct: (productId: number) => void;
   onSearch: (keyword: string) => void;
+  onBrowseAll: () => void;
 }
 
-export default function DashboardView({ onSelectProduct, onSearch }: DashboardViewProps) {
-  const handleImageError = (
-  e: React.SyntheticEvent<HTMLImageElement, Event>
-) => {
-  e.currentTarget.onerror = null;
-  e.currentTarget.src =
-    "https://www.galaxus.at/Files/7/5/5/9/2/6/7/2/Swift-X-14-SFX14-72G-05_high.png";
-};
+export default function DashboardView({ onSelectProduct, onSearch, onBrowseAll }: DashboardViewProps) {
   const [searchInput, setSearchInput] = useState('');
   const [products, setProducts] = useState<ProductWithBestPrice[]>([]);
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -63,8 +58,6 @@ export default function DashboardView({ onSelectProduct, onSearch }: DashboardVi
     };
   }, []);
 
-  console.log("products =", products);
-  console.log("isArray =", Array.isArray(products));
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchInput.trim()) {
@@ -153,9 +146,9 @@ export default function DashboardView({ onSelectProduct, onSearch }: DashboardVi
               <h3 className="text-3xl font-black text-white">
                 {featuredProduct.title}
               </h3>
-              <p className="text-sm text-gray-400">
-                {featuredProduct.brand} • {featuredProduct.category}
-              </p>
+              {joinMeta(featuredProduct.brand, featuredProduct.category) && (
+                <p className="text-sm text-gray-400">{joinMeta(featuredProduct.brand, featuredProduct.category)}</p>
+              )}
             </div>
           </div>
 
@@ -237,7 +230,7 @@ export default function DashboardView({ onSelectProduct, onSearch }: DashboardVi
         <div className="flex justify-between items-center">
           <h3 className="text-base font-bold text-white">Tracked Products</h3>
           <button
-            onClick={() => onSearch('')}
+            onClick={() => onBrowseAll()}
             className="text-primary text-xs font-semibold hover:underline"
           >
             View all
@@ -267,7 +260,7 @@ export default function DashboardView({ onSelectProduct, onSearch }: DashboardVi
                 </h4>
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <span className="text-xs text-on-surface-variant">
-                    {prod.brand} • <span className="font-extrabold text-primary">₹{prod.bestPrice.price.toLocaleString('en-IN')}</span>
+                    {prod.brand && <>{prod.brand} • </>}<span className="font-extrabold text-primary">₹{prod.bestPrice.price.toLocaleString('en-IN')}</span>
                   </span>
                 </div>
               </div>

@@ -1,15 +1,10 @@
-import defaultImage from '../assets/default-product.png';
+import type React from 'react';
 
-export { defaultImage };
-
-export function getProductImage(image_url?: string | null): string {
-  if (image_url?.startsWith('http')) return image_url;
-  return defaultImage;
-}
-
-export function handleImageError(
-  e: React.SyntheticEvent<HTMLImageElement, Event>
-) {
-  e.currentTarget.onerror = null; // prevent infinite loop
-  e.currentTarget.src = defaultImage;
+/**
+ * A product image that fails to load is hidden, not swapped for a stock photo
+ * of some other product.
+ */
+export function handleImageError(e: React.SyntheticEvent<HTMLImageElement, Event>) {
+  e.currentTarget.onerror = null; // never loop
+  e.currentTarget.style.visibility = 'hidden';
 }

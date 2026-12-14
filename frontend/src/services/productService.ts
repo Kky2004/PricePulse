@@ -5,11 +5,13 @@ const makeSafeProduct = (raw: any): Product => {
   return {
     id:          Number(raw.id),
     title:       raw.title || raw.name || 'Unknown Product',
-    brand:       raw.brand || 'Unknown',
-    category:    raw.category || 'Misc',
-    description: raw.description || '',
-    image_url:   raw.image_url || raw.image || '',
-    created_at:  raw.created_at || new Date().toISOString(),
+    // Unknown values stay null; the UI hides them instead of inventing one.
+    brand:       raw.brand ?? null,
+    category:    raw.category ?? null,
+    description: raw.description ?? null,
+    image_url:   raw.image_url ?? raw.image ?? null,
+    created_at:  raw.created_at ?? null,
+    slug:        raw.slug ?? null,
   };
 };
 

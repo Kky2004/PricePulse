@@ -5,7 +5,7 @@ import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
 import { prisma } from "../src/db.js";
-import { loggedInUser, resetData, seedCatalogue } from "./helpers/fixtures.js";
+import { loggedInAdmin, loggedInUser, resetData, seedCatalogue } from "./helpers/fixtures.js";
 
 const app = createApp();
 let auth: Record<string, string>;
@@ -46,10 +46,11 @@ describe("frontend contract", () => {
 
   it("the frontend's writes succeed with a token", async () => {
     await request(app).post("/auth/login").send({ email: "contract@example.com", password: "correct-horse-1" }).expect(200);
-    // compareService.createCustomTrack: POST /products then POST /listings with the new id.
-    const product = await request(app).post("/products").set(auth)
+    // compareService.createCustomTrack (admin only): POST /products then POST /listings with the new id.
+    const admin = (await loggedInAdmin(app)).auth;
+    const product = await request(app).post("/products").set(admin)
       .send({ title: "Tracked thing", brand: "Custom", category: "Misc" }).expect(200);
-    await request(app).post("/listings").set(auth)
+    await request(app).post("/listings").set(admin)
       .send({ product_id: product.body.id, platform: "Amazon", price: 100, stock_status: "In Stock" }).expect(201);
     // historyServices.logSearch / deleteSearchHistoryItem
     await request(app).post("/history/tracked").set(auth).expect(200);
