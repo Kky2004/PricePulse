@@ -47,3 +47,19 @@ export function bestPriceOut(product: Pick<Product, "id" | "title">, cheapest: P
     stock_status: cheapest.stock_status,
   };
 }
+
+export function listingWithProductOut(l: ProductListing & { product: Product }) {
+  return { ...listingOut(l), product: productOut(l.product) };
+}
+
+export function pricePointOut(h: { price: number; recorded_at: Date | null }) {
+  return { price: h.price, recorded_at: isoDateTime(h.recorded_at) };
+}
+
+export function priceHistoryOut(h: { id: number; product_listing_id: number; price: number; recorded_at: Date | null }) {
+  return { id: h.id, product_listing_id: h.product_listing_id, price: h.price, recorded_at: isoDateTime(h.recorded_at) };
+}
+
+export function searchHistoryOut(s: { id: number; product_name: string; searched_at: Date | null }) {
+  return { id: s.id, product_name: s.product_name, searched_at: isoDateTime(s.searched_at) };
+}

@@ -3,6 +3,10 @@ import express from "express";
 import { env } from "./env.js";
 import { errorHandler, notFoundHandler } from "./middleware/errors.js";
 import { authRouter } from "./routes/auth.js";
+import { dashboardRouter } from "./routes/dashboard.js";
+import { historyRouter } from "./routes/history.js";
+import { listingsRouter } from "./routes/listings.js";
+import { pricesRouter } from "./routes/prices.js";
 import { productsRouter } from "./routes/products.js";
 import { searchRouter } from "./routes/search.js";
 
@@ -31,7 +35,10 @@ export function createApp() {
   app.use("/auth", authRouter);
   app.use("/products", productsRouter);
   app.use("/search", searchRouter);
-  // Listings, prices, history and dashboard routes: step 4.
+  app.use("/listings", listingsRouter);
+  app.use("/history", historyRouter);
+  app.use("/dashboard", dashboardRouter);
+  app.use(pricesRouter); // /price-history, /price-trend/:id, /price-trends
 
   app.use(notFoundHandler);
   app.use(errorHandler);

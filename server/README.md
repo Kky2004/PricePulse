@@ -4,9 +4,10 @@ Replaces the FastAPI backend in `../backend`, against the **same** Supabase
 database. Stack: TypeScript, Express 5, Prisma 7 (`pg` adapter), zod,
 bcryptjs, jsonwebtoken, Vitest + Supertest.
 
-Status: step 3 of the migration. Auth, schema, products and search are done;
-listings, price, history and dashboard routes come in step 4. On start the
-server checks the database has sql/001 and sql/003 applied, and exits if not.
+Status: step 4 of the migration. Every route the frontend uses is ported
+(tests/frontendContract.test.ts). Next: step 5, pointing the frontend at it.
+On start the server checks the database has sql/001 and sql/003 applied, and
+exits if not. Not ported (unused by the frontend): /test-db, /best-deal.
 
 ## Local development
 
