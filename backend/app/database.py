@@ -9,7 +9,8 @@ current_dir = os.path.dirname(os.path.abspath(__file__))
 load_dotenv(os.path.join(current_dir, ".env"))
 
 DATABASE_URL = os.getenv("DB_URL")
-print("DATABASE_URL =", DATABASE_URL)
+if not DATABASE_URL:
+    raise RuntimeError("DB_URL is not set. See backend/.env.example.")
 
 engine = create_engine(
     DATABASE_URL,

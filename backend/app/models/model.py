@@ -23,6 +23,7 @@ from sqlalchemy import (
     ForeignKey,
     func,
 )
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from app.database import Base
 
@@ -100,11 +101,19 @@ class PriceHistory(Base):
 
 
 class SearchHistory(Base):
-    """Logs what users search for, e.g. for trending-search widgets."""
+    """One row per search made by a logged-in user."""
 
     __tablename__ = "search_history"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
+    # Nullable only because rows logged before accounts existed have no owner;
+    # those rows are never returned to anyone. New rows always set it.
+    user_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=True,
+        index=True,
+    )
     product_name = Column(String, nullable=False)
     searched_at = Column(DateTime, server_default=func.now())
 

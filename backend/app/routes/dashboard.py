@@ -1,10 +1,12 @@
-from typing import List
+from typing import List, Optional
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 
 from app.database import get_db
+from app.dependencies import get_optional_user
+from app.models.user import User
 from app.models.model import Product, ProductListing, SearchHistory
 from app.schemas.product_schema import DashboardStatsOut, DealOut
 
@@ -60,9 +62,19 @@ def _compute_deals(db: Session) -> List[DealOut]:
 
 
 @router.get("/stats", response_model=DashboardStatsOut)
-def dashboard_stats(db: Session = Depends(get_db)):
-    
-    total_searches = db.query(SearchHistory).count()
+def dashboard_stats(
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_user),
+):
+    # Search counts and recent searches are private: only the caller's own,
+    # and zero / empty when not logged in.
+    if current_user is not None:
+        my_searches = db.query(SearchHistory).filter(SearchHistory.user_id == current_user.id)
+        total_searches = my_searches.count()
+        recent_searches = my_searches.order_by(SearchHistory.searched_at.desc()).limit(5).all()
+    else:
+        total_searches = 0
+        recent_searches = []
     products_tracked = db.query(Product).count()
 
     deals = _compute_deals(db)
@@ -73,13 +85,6 @@ def dashboard_stats(db: Session = Depends(get_db)):
         else 0.0
     )
     top_deal = deals[0] if deals else None
-
-    recent_searches = (
-        db.query(SearchHistory)
-        .order_by(SearchHistory.searched_at.desc())
-        .limit(5)
-        .all()
-    )
 
     return DashboardStatsOut(
         totalSearches=total_searches,

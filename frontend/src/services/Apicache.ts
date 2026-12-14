@@ -1,5 +1,7 @@
 
 
+import { authHeaders } from '../api/authToken';
+
 const cache = new Map<string, Promise<any>>();
 
 
@@ -12,7 +14,8 @@ export async function cachedFetchJson<T>(url: string, options?: RequestInit): Pr
     return cache.get(url) as Promise<T>;
   }
 
-  const promise = fetch(url, options).then((res) => {
+  const headers = { ...authHeaders(), ...(options?.headers as Record<string, string> | undefined) };
+  const promise = fetch(url, { ...options, headers }).then((res) => {
     if (!res.ok) {
       throw new Error(`Request failed: ${url} (${res.status})`);
     }

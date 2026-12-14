@@ -3,6 +3,8 @@ from sqlalchemy.orm import Session
 import re
 
 from app.database import get_db
+from app.dependencies import get_current_user
+from app.models.user import User
 from app.models.model import Product,ProductListing
 from app.schemas.product_schema import (
     ProductCreate,
@@ -66,7 +68,8 @@ def get_products_with_best_prices(
 )
 def create_product(
     product: ProductCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     product_slug = product.slug or slugify(product.title)
     

@@ -13,6 +13,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.dependencies import get_current_user
+from app.models.user import User
 from app.models.model import Product, ProductListing, PriceHistory
 from app.schemas.product_schema import (
     PriceHistoryCreate,
@@ -25,7 +27,11 @@ router = APIRouter(tags=["price-history"])
 
 
 @router.post("/price-history", response_model=PriceHistoryOut, status_code=201)
-def log_price_point(entry: PriceHistoryCreate, db: Session = Depends(get_db)):
+def log_price_point(
+    entry: PriceHistoryCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     """
     Record a new price point for a listing -- called by your scraping
     pipeline every time it checks a platform's price.

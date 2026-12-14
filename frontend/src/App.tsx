@@ -569,6 +569,7 @@ import ProductDetailView from './components/ProductDetailView';
 import { getProducts } from './services/dashboardService';
 import { getProductDetailData } from './services/productDetailService';
 import { loginUser, signupUser } from './services/authService';
+import { clearAllCache } from './services/Apicache';
 
 export default function App() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -677,6 +678,7 @@ export default function App() {
 
       const data = await loginUser(email, password);
       localStorage.setItem('token', data.access_token);
+      clearAllCache(); // cached responses (history, stats) belonged to the previous session
 
       setIsLoggedIn(true);
       setActiveTab('dashboard');
@@ -788,6 +790,7 @@ export default function App() {
               <button
                 onClick={() => {
                   localStorage.removeItem('token');
+                  clearAllCache();
                   setIsLoggedIn(false);
                 }}
                 className="px-5 py-2 rounded-xl bg-red-500 text-white"

@@ -4,6 +4,8 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.dependencies import get_optional_user
+from app.models.user import User
 from app.models.model import SearchHistory, Product, ProductListing
 
 router = APIRouter(
@@ -17,6 +19,7 @@ def search(
     query: str = Query(..., min_length=1, description="Search term (product title or slug)"),
     limit: int = Query(10, le=50),
     db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_user),
 ):
     """
     Search products by title or slug. Returns a LIST of matches (not just
@@ -32,11 +35,11 @@ def search(
         .all()
     )
 
-    # Log the search regardless of whether it matched anything --
-    # log the raw query the user typed, not a derived product title.
-    history = SearchHistory(product_name=query)
-    db.add(history)
-    db.commit()
+    # Log the raw query (even with no matches), but only for logged-in users:
+    # history is private and per user, so anonymous searches are not stored.
+    if current_user is not None:
+        db.add(SearchHistory(product_name=query, user_id=current_user.id))
+        db.commit()
 
     if not products:
         return []

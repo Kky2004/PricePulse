@@ -14,6 +14,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func
 
 from app.database import get_db
+from app.dependencies import get_current_user
+from app.models.user import User
 from app.models.model import Product, ProductListing
 from app.schemas.product_schema import (
     ProductListingCreate,
@@ -54,7 +56,11 @@ def get_listing(listing_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("", response_model=ProductListingOut, status_code=201)
-def create_listing(listing: ProductListingCreate, db: Session = Depends(get_db)):
+def create_listing(
+    listing: ProductListingCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     """
     Add a new listing -- e.g. when your scraper finds a product on a
     platform it wasn't tracked on before. Validates the parent product exists.
@@ -71,7 +77,12 @@ def create_listing(listing: ProductListingCreate, db: Session = Depends(get_db))
 
 
 @router.put("/{listing_id}", response_model=ProductListingOut)
-def update_listing(listing_id: int, listing: ProductListingCreate, db: Session = Depends(get_db)):
+def update_listing(
+    listing_id: int,
+    listing: ProductListingCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     """
     Update a listing -- typically called by your scraping pipeline when it
     re-checks a platform and finds a new price, stock status, or rating.
@@ -89,7 +100,11 @@ def update_listing(listing_id: int, listing: ProductListingCreate, db: Session =
 
 
 @router.delete("/{listing_id}", status_code=204)
-def delete_listing(listing_id: int, db: Session = Depends(get_db)):
+def delete_listing(
+    listing_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     """Remove a listing, e.g. when a product is delisted from a platform."""
     existing = db.query(ProductListing).filter(ProductListing.id == listing_id).first()
     if not existing:
