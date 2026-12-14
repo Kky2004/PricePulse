@@ -55,7 +55,7 @@ export function LandingPage() {
 
   return (
     <>
-      <Hero heroLoading={heroId === undefined || (heroId !== null && hero === undefined)} hero={hero ?? null} popular={realCategories.slice(0, 4)} />
+      <Hero heroLoading={heroId === undefined || (heroId !== null && hero === undefined)} hero={hero ?? null} popular={[...realCategories].sort((a, b) => b.product_count - a.product_count).slice(0, 4)} />
       <Categories categories={categories === undefined ? undefined : categories === null ? null : realCategories} />
       <PriceGaps gaps={gaps} />
       <PriceHistorySection hero={hero} heroMissing={heroId === null} />
