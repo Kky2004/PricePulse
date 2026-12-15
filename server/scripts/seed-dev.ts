@@ -1,7 +1,8 @@
 /**
  * Fills a LOCAL development database with sample data: real product names,
  * made-up prices, ratings, sellers and history. The site's footer and FAQ say
- * the prices are sample data. Store links point at example.com, not the stores.
+ * the prices are sample data. "Go to store" links open each store's search for the
+ * product, not a specific listing, so the visitor sees the store's real price.
  *
  *   npm run seed:dev
  *
@@ -88,6 +89,19 @@ const CATALOGUE: SampleProduct[] = [
   { title: "Ambrane 10000 mAh Power Bank - Black", brand: "Ambrane", category: null, base: 999 },
   { title: "USB-C to Lightning Cable (1 m)", brand: null, category: null, base: 699 },
 ];
+/** The store's own search for a product, e.g. amazon.in/s?k=Apple+iPhone+15+128+GB. */
+const STORE_SEARCH: Record<string, string> = {
+  Amazon: "https://www.amazon.in/s?k=",
+  Flipkart: "https://www.flipkart.com/search?q=",
+  Meesho: "https://www.meesho.com/search?q=",
+};
+function storeSearchUrl(platform: string, title: string): string {
+  // "Apple iPhone 15 (128 GB) - Black" -> "Apple iPhone 15 128 GB": the colour and
+  // brackets make store searches too narrow.
+  const query = title.replace(/\s+-\s+[^-]+$/, "").replace(/[()]/g, " ").replace(/\s+/g, " ").trim();
+  return STORE_SEARCH[platform]! + encodeURIComponent(query).replace(/%20/g, "+");
+}
+
 const SELLERS = ["Sunrise Electronics", "TechHub Retail", "Metro Mobiles", "City Gadgets"];
 const PLATFORMS = ["Amazon", "Flipkart", "Meesho"];
 
@@ -161,7 +175,7 @@ export async function seedDev(): Promise<void> {
             rating: i % 4 === 0 ? null : Math.round((3.5 + rand() * 1.5) * 10) / 10,
             reviews_count: i % 4 === 0 ? null : Math.floor(rand() * 5000),
             stock_status: i % 7 === 0 ? "Out of Stock" : "In Stock",
-            product_url: `https://example.com/${platform.toLowerCase()}/${product.slug}`,
+            product_url: storeSearchUrl(platform, title),
             seller_name: i % 5 === 0 ? null : SELLERS[(i + platform.length) % SELLERS.length]!,
             recorded_at: at(0, i),
           },
