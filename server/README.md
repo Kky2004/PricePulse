@@ -114,6 +114,19 @@ before and after 001 + 002 + 003: 31 requests, identical responses (see
    `sql/001_verify.sql` (expect `0, 0, true, true`).
 4. **products.id to INTEGER:** `sql/003_products_id_integer.sql`.
 
+### Optional: use the sample catalogue on the live site
+
+`sql/004_replace_catalogue.sql` replaces every product, store listing and price record
+with the local sample catalogue (same ids, so the photos match). Users, passwords and
+search history are not touched. It is generated from the local `_dev` database by
+`npm run export-catalogue` (re-run it after changing `seed-dev.ts`). One transaction;
+it checks that 001 and 003 are applied and that the row counts match before committing.
+Back up first (step 1), then:
+```powershell
+& "$env:PSQL\psql.exe" -X -v ON_ERROR_STOP=1 -d "$env:LIVE_DB_URL" -f sql/004_replace_catalogue.sql
+```
+Undo: restore the backup.
+
 ### Part B: at cutover, when the Express server replaces the old app
 
 The old app compares plain-text passwords; the Express server only accepts
