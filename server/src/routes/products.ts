@@ -4,7 +4,7 @@ import { prisma } from "../db.js";
 import { Prisma, type Product } from "../generated/prisma/client.js";
 import { HttpError, notFound } from "../lib/httpError.js";
 import { parseId } from "../lib/params.js";
-import { bestPriceOut, listingOut, productOut } from "../lib/serialize.js";
+import { bestPriceOut, isoDate, listingOut, productOut } from "../lib/serialize.js";
 import { SLUG_PATTERN, firstFreeSlug, slugify } from "../lib/slug.js";
 import { requireAdmin } from "../middleware/auth.js";
 import { parseOr422 } from "../middleware/validate.js";
@@ -67,6 +67,8 @@ productsRouter.get("/with-best-prices", async (_req, res) => {
           brand: p.brand,
           category: p.category,
           image_url: p.image_url,
+          slug: p.slug, // the frontend finds a product's photo by slug
+          created_at: isoDate(p.created_at), // for "Recently added" on the home page
           bestPrice: {
             price: cheapest.price,
             platform: cheapest.platform,

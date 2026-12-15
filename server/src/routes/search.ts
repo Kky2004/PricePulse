@@ -37,6 +37,8 @@ function matchWords(query: string): Prisma.ProductWhereInput {
         { title: { contains: word, mode: "insensitive" as const } },
         { brand: { contains: word, mode: "insensitive" as const } },
         { slug: { contains: word, mode: "insensitive" as const } },
+        // So a category tile ("Audio") or a search like "mobile" finds products.
+        { category: { contains: word, mode: "insensitive" as const } },
       ],
     })),
   };

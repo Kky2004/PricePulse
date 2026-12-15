@@ -42,25 +42,3 @@ export function getAllPriceTrends(): Promise<PriceTrend[]> {
   return fetchJson<PriceTrend[]>('/price-trends');
 }
 
-/**
- * Convenience helper for chart components: collapses multi-platform
- * trends into a single "lowest price per day across all platforms"
- * series, which is usually what a compact dashboard chart wants to show.
- */
-export function getLowestPriceTrendSeries(trends: PriceTrend[]) {
-  const byDate = new Map<string, number>();
-
-  for (const trend of trends) {
-    for (const point of trend.points) {
-      const dateKey = point.recorded_at.slice(0, 10); // YYYY-MM-DD
-      const existing = byDate.get(dateKey);
-      if (existing === undefined || point.price < existing) {
-        byDate.set(dateKey, point.price);
-      }
-    }
-  }
-
-  return Array.from(byDate.entries())
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([date, price]) => ({ date, price }));
-}

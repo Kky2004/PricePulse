@@ -11,14 +11,11 @@ async function fetchJson<T>(path: string, options?: RequestInit): Promise<T> {
 
 /** Raw search log -- matches GET /history/ exactly. */
 export function getSearchHistory(): Promise<SearchHistoryItem[]> {
+  // Always fresh: searches are saved by the server (GET /search), not through this module.
+  invalidateCache(`${API_BASE}/history/`);
   return fetchJson<SearchHistoryItem[]>('/history/');
 }
 
-/** Explicitly logs a search term -- matches POST /history/{product_name}. */
-export async function logSearch(productName: string): Promise<void> {
-  await fetchJson(`/history/${encodeURIComponent(productName)}`, { method: 'POST' });
-  invalidateCache(`${API_BASE}/history/`);
-}
 
 /** Deletes one entry from the search log -- matches DELETE /history/{id}. */
 export async function deleteSearchHistoryItem(id: number): Promise<void> {

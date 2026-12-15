@@ -14,7 +14,10 @@
     "test": "vitest run",
     "prisma:generate": "prisma generate",
     "hash-passwords": "tsx scripts/hash-existing-passwords.ts",
-    "seed:dev": "tsx scripts/seed-dev.ts"
+    "seed:dev": "tsx scripts/seed-dev.ts",
+    "db:start": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/local-db.ps1 start",
+    "db:stop": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/local-db.ps1 stop",
+    "db:status": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/local-db.ps1 status"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
